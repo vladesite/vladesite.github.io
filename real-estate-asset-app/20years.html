@@ -1,0 +1,1289 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>20年間の推移＆早期購入分析 | Private Asset &amp; Market Intelligence</title>
+    <!-- 高級感ある日本語タイポグラフィ（Noto Sans JP） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Vue 3 & Chart.js (CDN) -->
+    <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+    <style>
+      :root {
+        --bg-obsidian: #0b1120;
+        --bg-navy: #111b2e;
+        --bg-card: #162238;
+        --bg-surface: #ffffff;
+        --bg-soft: #f7f5f0;
+        --gold: #c5a059;
+        --gold-light: #e2c78c;
+        --gold-muted: rgba(197, 160, 89, 0.16);
+        --text-dark: #101827;
+        --text-muted: #5c667a;
+        --text-light: #f8fafc;
+        --border-subtle: rgba(16, 24, 39, 0.1);
+        --border-gold: rgba(197, 160, 89, 0.35);
+        --accent-emerald: #0f766e;
+        --accent-crimson: #9f1239;
+        --shadow-card: 0 14px 36px rgba(11, 17, 32, 0.08);
+        --shadow-hero: 0 20px 50px rgba(11, 17, 32, 0.24);
+        --radius-lg: 18px;
+        --radius-md: 12px;
+        --radius-sm: 8px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+        background-color: var(--bg-soft);
+        color: var(--text-dark);
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* 高級感あるディープネイビー＆シャンパンゴールドのヘッダー */
+      .luxury-header {
+        background: linear-gradient(135deg, var(--bg-obsidian) 0%, var(--bg-navy) 65%, #1d2d4a 100%);
+        color: var(--text-light);
+        padding: 24px 36px;
+        border-bottom: 1px solid var(--border-gold);
+        box-shadow: var(--shadow-hero);
+      }
+
+      .header-inner {
+        max-width: 1360px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+      }
+
+      .brand-kicker {
+        font-size: 11px;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--gold-light);
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+
+      .brand-subtitle {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: rgba(248, 250, 252, 0.78);
+      }
+
+      /* ナビゲーションタブ */
+      .nav-tabs {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .nav-tab {
+        appearance: none;
+        border: 1px solid rgba(226, 199, 140, 0.28);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text-light);
+        padding: 11px 18px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.22s ease;
+        letter-spacing: 0.03em;
+      }
+
+      .nav-tab:hover {
+        border-color: var(--gold-light);
+        background: rgba(197, 160, 89, 0.14);
+      }
+
+      .nav-tab.active {
+        background: linear-gradient(135deg, var(--gold) 0%, #b0893e 100%);
+        color: var(--bg-obsidian);
+        border-color: var(--gold-light);
+        box-shadow: 0 6px 18px rgba(197, 160, 89, 0.35);
+      }
+
+      /* メインコンテナ */
+      .main-container {
+        max-width: 1360px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 28px 36px 56px;
+        flex: 1;
+      }
+
+      /* KPIグリッド */
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 18px;
+        margin-bottom: 24px;
+      }
+
+      .kpi-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-top: 3px solid var(--gold);
+        border-radius: var(--radius-md);
+        padding: 20px 22px;
+        box-shadow: var(--shadow-card);
+      }
+
+      .kpi-label {
+        font-size: 12px;
+        color: var(--text-muted);
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .kpi-value {
+        font-size: 26px;
+        font-weight: 800;
+        color: var(--bg-obsidian);
+        letter-spacing: -0.01em;
+      }
+
+      .kpi-meta {
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--accent-crimson);
+        font-weight: 600;
+      }
+
+      .kpi-meta.positive {
+        color: var(--accent-emerald);
+      }
+
+      /* パネル・カード */
+      .panel {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        padding: 26px 28px;
+        box-shadow: var(--shadow-card);
+        margin-bottom: 24px;
+      }
+
+      .panel-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 14px;
+        margin-bottom: 20px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--bg-obsidian);
+      }
+
+      .panel-desc {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .chart-box {
+        position: relative;
+        height: 380px;
+        width: 100%;
+      }
+
+      .controls-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: flex-end;
+        margin-bottom: 20px;
+      }
+
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 180px;
+      }
+
+      .field-group label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-muted);
+      }
+
+      .field-group select,
+      .field-group input,
+      .field-group textarea {
+        padding: 10px 12px;
+        border: 1px solid rgba(16, 24, 39, 0.18);
+        border-radius: var(--radius-sm);
+        font-size: 14px;
+        background: #fff;
+        color: var(--text-dark);
+        font-family: inherit;
+      }
+
+      .field-group select:focus,
+      .field-group input:focus,
+      .field-group textarea:focus {
+        outline: none;
+        border-color: var(--gold);
+        box-shadow: 0 0 0 3px var(--gold-muted);
+      }
+
+      .btn-gold {
+        appearance: none;
+        background: linear-gradient(135deg, var(--bg-obsidian) 0%, var(--bg-navy) 100%);
+        color: var(--gold-light);
+        border: 1px solid var(--border-gold);
+        padding: 10px 18px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .btn-gold:hover {
+        background: linear-gradient(135deg, var(--gold) 0%, #b0893e 100%);
+        color: var(--bg-obsidian);
+      }
+
+      .btn-secondary {
+        appearance: none;
+        border: 1px solid rgba(16, 24, 39, 0.18);
+        background: #fff;
+        color: var(--text-dark);
+        padding: 9px 15px;
+        border-radius: var(--radius-sm);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn-secondary:hover {
+        background: var(--bg-soft);
+      }
+
+      /* テーブル */
+      .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+      }
+
+      table.data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      table.data-table th,
+      table.data-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border-subtle);
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      table.data-table th:first-child,
+      table.data-table td:first-child,
+      table.data-table th.left,
+      table.data-table td.left {
+        text-align: left;
+      }
+
+      table.data-table thead th {
+        background: var(--bg-obsidian);
+        color: var(--gold-light);
+        font-weight: 700;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+
+      table.data-table tbody tr:hover {
+        background: rgba(197, 160, 89, 0.08);
+      }
+
+      .inline-input {
+        width: 96px;
+        padding: 5px 7px;
+        border: 1px solid rgba(16, 24, 39, 0.22);
+        border-radius: 6px;
+        font-size: 12px;
+        text-align: right;
+      }
+
+      .callout-gold {
+        background: linear-gradient(135deg, rgba(197, 160, 89, 0.12) 0%, rgba(197, 160, 89, 0.04) 100%);
+        border-left: 4px solid var(--gold);
+        border-radius: var(--radius-sm);
+        padding: 16px 20px;
+        margin-top: 18px;
+      }
+
+      .badge-pill {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: var(--gold-muted);
+        color: #8a641c;
+      }
+
+      .luxury-footer {
+        background: var(--bg-obsidian);
+        color: rgba(248, 250, 252, 0.72);
+        padding: 18px 36px;
+        font-size: 12px;
+        text-align: center;
+      }
+
+      @media (max-width: 768px) {
+        .luxury-header,
+        .main-container,
+        .luxury-footer {
+          padding-left: 18px;
+          padding-right: 18px;
+        }
+        .brand-title {
+          font-size: 20px;
+        }
+        .chart-box {
+          height: 300px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="luxury-header">
+        <div class="header-inner">
+          <div>
+            <div class="brand-kicker">Private Asset &amp; Market Intelligence</div>
+            <h1 class="brand-title">20年間の推移＆早期購入分析</h1>
+            <p class="brand-subtitle">
+              住宅ローン金利・株価・東京23区新築マンション価格の推移（{{ firstRecord ? firstRecord.ym : '' }}〜{{ latestRecord ? latestRecord.ym : '' }}）
+            </p>
+          </div>
+
+          <nav class="nav-tabs" aria-label="メインメニュー">
+            <button
+              type="button"
+              class="nav-tab"
+              :class="{ active: activeTab === 'trends' }"
+              @click="activeTab = 'trends'"
+            >
+              20年推移・グラフ
+            </button>
+            <button
+              type="button"
+              class="nav-tab"
+              :class="{ active: activeTab === 'simulator' }"
+              @click="activeTab = 'simulator'"
+            >
+              早期購入メリット試算
+            </button>
+            <button
+              type="button"
+              class="nav-tab"
+              :class="{ active: activeTab === 'admin' }"
+              @click="activeTab = 'admin'"
+            >
+              データ管理（管理者）
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <main class="main-container">
+        <!-- 上部KPIカード4枚 -->
+        <section v-if="latestRecord && firstRecord" class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">東京23区新築平均（{{ latestRecord.ym }}）</div>
+            <div class="kpi-value">{{ Number(latestRecord.condoPrice).toLocaleString() }}万円</div>
+            <div class="kpi-meta positive">
+              {{ firstRecord.ym }}比 {{ condoGrowthRatio }}倍（{{ Number(firstRecord.condoPrice).toLocaleString() }}万円 → {{ Number(latestRecord.condoPrice).toLocaleString() }}万円）
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">日経平均株価（{{ latestRecord.ym }}）</div>
+            <div class="kpi-value">{{ Number(latestRecord.nikkei).toLocaleString() }}円</div>
+            <div class="kpi-meta positive">
+              {{ firstRecord.ym }}比 {{ nikkeiGrowthRatio }}倍（{{ Number(firstRecord.nikkei).toLocaleString() }}円 → {{ Number(latestRecord.nikkei).toLocaleString() }}円）
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">変動金利・表面（{{ latestRecord.ym }}）</div>
+            <div class="kpi-value">{{ Number(latestRecord.varSurf).toFixed(3) }}%</div>
+            <div class="kpi-meta">
+              {{ firstRecord.ym }}（{{ Number(firstRecord.varSurf).toFixed(3) }}%）から上昇
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-label">フラット35金利（{{ latestRecord.ym }}）</div>
+            <div class="kpi-value">{{ Number(latestRecord.flat35).toFixed(2) }}%</div>
+            <div class="kpi-meta">
+              {{ firstRecord.ym }}（{{ Number(firstRecord.flat35).toFixed(2) }}%）から上昇
+            </div>
+          </div>
+        </section>
+
+        <!-- タブ1: 20年推移・グラフ -->
+        <div v-if="activeTab === 'trends'">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">20年間の価格・株価・金利の長期推移</h2>
+                <p class="panel-desc">
+                  2006年12月〜2026年11月の推移。実物資産（新築マンション）と株式市場の双方が長期で上昇する中、金利環境も上昇局面へ移行しています。
+                </p>
+              </div>
+              <div class="controls-row" style="margin-bottom: 0;">
+                <div class="field-group" style="min-width: 160px;">
+                  <label for="granularity-select">表示単位</label>
+                  <select id="granularity-select" v-model="granularity">
+                    <option value="annual">年次平均推移</option>
+                    <option value="monthly">月次推移（全240ヶ月）</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="chart-box">
+              <canvas ref="chartCanvas"></canvas>
+            </div>
+
+            <div class="callout-gold">
+              <span class="badge-pill">商談ポイント</span>
+              <p style="margin: 8px 0 0; font-size: 13.5px;">
+                「価格が落ち着くまで待つ」「金利が下がるのを待つ」という選択は、<strong>物件価格の上昇幅</strong>と<strong>住宅ローン金利の上昇</strong>が重なる局面では、将来の取得コストや必要自己資金が増えるリスクがあります。
+              </p>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">年次サマリー一覧</h3>
+                <p class="panel-desc">各年の平均水準と2006年基準のマンション価格倍率</p>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>年</th>
+                    <th>変動基準（%）</th>
+                    <th>変動表面（%）</th>
+                    <th>フラット35（%）</th>
+                    <th>日経平均（円）</th>
+                    <th>23区新築平均（万円）</th>
+                    <th>2006年比倍率</th>
+                    <th>伊藤忠株価（円）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in annualSummary" :key="row.year">
+                    <td class="left"><strong>{{ row.year }}年</strong></td>
+                    <td>{{ row.varBase.toFixed(3) }}%</td>
+                    <td>{{ row.varSurf.toFixed(3) }}%</td>
+                    <td>{{ row.flat35.toFixed(2) }}%</td>
+                    <td>{{ Math.round(row.nikkei).toLocaleString() }}円</td>
+                    <td><strong>{{ Math.round(row.condoPrice).toLocaleString() }}万円</strong></td>
+                    <td>{{ row.condoMultiplier.toFixed(2) }}倍</td>
+                    <td>{{ row.itochu.toFixed(1) }}円</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- タブ2: 早期購入メリット試算 -->
+        <section v-else-if="activeTab === 'simulator'" class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">早期購入メリット・比較シミュレーター</h2>
+              <p class="panel-desc">
+                過去の購入時点と直近（{{ latestRecord ? latestRecord.ym : '' }}）水準を比較し、物件価格上昇と金利変化による返済負担・資産形成の差を可視化します。
+              </p>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="field-group">
+              <label for="past-ym">過去購入比較時点</label>
+              <select id="past-ym" v-model="pastYm">
+                <option
+                  v-for="r in selectablePastRecords"
+                  :key="r.ym"
+                  :value="r.ym"
+                >
+                  {{ r.ym }}（平均 {{ Number(r.condoPrice).toLocaleString() }}万円）
+                </option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="rate-type">適用金利タイプ</label>
+              <select id="rate-type" v-model="rateType">
+                <option value="varSurf">変動金利（表面金利）</option>
+                <option value="flat35">フラット35金利</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="down-rate">頭金比率（%）</label>
+              <input id="down-rate" type="number" min="0" max="80" step="5" v-model.number="downPaymentRate" />
+            </div>
+
+            <div class="field-group">
+              <label for="loan-years">返済期間（年）</label>
+              <input id="loan-years" type="number" min="10" max="50" step="5" v-model.number="loanYears" />
+            </div>
+          </div>
+
+          <div v-if="comparison" class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">当時の平均価格（{{ comparison.pastYm }}）</div>
+              <div class="kpi-value">{{ comparison.pastPrice.toLocaleString() }}万円</div>
+              <div class="kpi-meta positive">
+                直近まで {{ comparison.priceGrowthRatio.toFixed(2) }}倍（+{{ comparison.priceAppreciationMan.toLocaleString() }}万円）
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">直近の平均価格（{{ comparison.nowYm }}）</div>
+              <div class="kpi-value">{{ comparison.nowPrice.toLocaleString() }}万円</div>
+              <div class="kpi-meta">同一水準取得時の価格差 +{{ comparison.priceAppreciationMan.toLocaleString() }}万円</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">当時条件の月額返済目安</div>
+              <div class="kpi-value">{{ comparison.pastMonthly.toLocaleString() }}円</div>
+              <div class="kpi-meta positive">適用金利 {{ comparison.pastRate.toFixed(3) }}% / 頭金{{ downPaymentRate }}%</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">直近条件の月額返済目安</div>
+              <div class="kpi-value">{{ comparison.nowMonthly.toLocaleString() }}円</div>
+              <div class="kpi-meta">
+                適用金利 {{ comparison.nowRate.toFixed(3) }}%（月額差 {{ comparison.monthlyDiff >= 0 ? '+' : '' }}{{ comparison.monthlyDiff.toLocaleString() }}円）
+              </div>
+            </div>
+          </div>
+
+          <div class="callout-gold">
+            <span class="badge-pill">資産形成の視点</span>
+            <p style="margin: 8px 0 0; font-size: 13.5px;">
+              早期に実物資産を取得することで、<strong>将来の価格上昇による資産価値向上の恩恵</strong>を享受しやすくなる一方、購入を先送りすると物件価格と金利の双方の上昇により同じ条件での取得ハードルが高まります。
+            </p>
+          </div>
+        </section>
+
+        <!-- タブ3: データ管理（管理者） -->
+        <div v-else>
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">管理者用データ編集・メンテナンス</h2>
+                <p class="panel-desc">
+                  金利・株価・新築マンション平均価格の修正や新規月次データの追加が可能です。変更内容はブラウザに自動保存されます。
+                </p>
+              </div>
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn-secondary" @click="exportJson">JSON出力</button>
+                <button type="button" class="btn-secondary" @click="handleReset">初期値に戻す</button>
+              </div>
+            </div>
+
+            <p v-if="statusMessage" style="color: var(--accent-emerald); font-weight: 700; font-size: 13px;">
+              {{ statusMessage }}
+            </p>
+
+            <div class="controls-row">
+              <div class="field-group">
+                <label for="search-ym">年月検索（例: 2026 或いは 2008-10）</label>
+                <input id="search-ym" type="text" v-model="searchYm" placeholder="空欄時は直近36ヶ月を表示" />
+              </div>
+            </div>
+
+            <div class="table-wrap" style="max-height: 440px; overflow-y: auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>対象年月</th>
+                    <th>短プラ(%)</th>
+                    <th>変動基準(%)</th>
+                    <th>変動表面(%)</th>
+                    <th>フラット35(%)</th>
+                    <th>日経平均(円)</th>
+                    <th>23区新築(万円)</th>
+                    <th>伊藤忠(円)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in filteredRecords" :key="r.ym">
+                    <td class="left"><strong>{{ r.ym }}</strong></td>
+                    <td>
+                      <input
+                        class="inline-input"
+                        type="number"
+                        step="0.001"
+                        :value="r.stPrime"
+                        @change="handleFieldChange(r.ym, 'stPrime', $event.target.value)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        class="inline-input"
+                        type="number"
+                        step="0.001"
+                        :value="r.varBase"
+                        @change="handleFieldChange(r.ym, 'varBase', $event.target.value)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        class="inline-input"
+                        type="number"
+                        step="0.001"
+                        :value="r.varSurf"
+                        @change="handleFieldChange(r.ym, 'varSurf', $event.target.value)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        class="inline-input"
+                        type="number"
+                        step="0.01"
+                        :value="r.flat35"
+                        @change="handleFieldChange(r.ym, 'flat35', $event.target.value)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        class="inline-input"
+                        type="number"
+                        step="1"
+                        :value="r.nikkei"
+                        @change="handleFieldChange(r.ym, 'nikkei', $event.target.value)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        class="inline-input"
+                        type="number"
+                        step="1"
+                        :value="r.condoPrice"
+                        @change="handleFieldChange(r.ym, 'condoPrice', $event.target.value)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        class="inline-input"
+                        type="number"
+                        step="0.1"
+                        :value="r.itochu"
+                        @change="handleFieldChange(r.ym, 'itochu', $event.target.value)"
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">月次データの追加・上書き登録</h3>
+                <p class="panel-desc">新しい月次データを追加したり、特定年月のレコードを登録・更新したりできます。</p>
+              </div>
+            </div>
+
+            <div class="controls-row">
+              <div class="field-group" style="min-width: 130px;">
+                <label>対象年月</label>
+                <input type="text" v-model="newRow.ym" placeholder="2026-12" />
+              </div>
+              <div class="field-group" style="min-width: 120px;">
+                <label>変動表面(%)</label>
+                <input type="number" step="0.001" v-model.number="newRow.varSurf" />
+              </div>
+              <div class="field-group" style="min-width: 120px;">
+                <label>フラット35(%)</label>
+                <input type="number" step="0.01" v-model.number="newRow.flat35" />
+              </div>
+              <div class="field-group" style="min-width: 140px;">
+                <label>日経平均(円)</label>
+                <input type="number" step="1" v-model.number="newRow.nikkei" />
+              </div>
+              <div class="field-group" style="min-width: 140px;">
+                <label>23区新築(万円)</label>
+                <input type="number" step="1" v-model.number="newRow.condoPrice" />
+              </div>
+              <div class="field-group" style="min-width: 130px;">
+                <label>伊藤忠(円)</label>
+                <input type="number" step="0.1" v-model.number="newRow.itochu" />
+              </div>
+              <button type="button" class="btn-gold" @click="handleAddNew">登録・更新</button>
+            </div>
+
+            <div class="field-group" style="margin-top: 16px;">
+              <label for="json-area">JSON一括入出力エリア</label>
+              <textarea
+                id="json-area"
+                v-model="jsonBuffer"
+                rows="6"
+                placeholder="「JSON出力」を押すと現在の全レコードが表示されます。編集後に「JSONを反映」を押してください。"
+              ></textarea>
+              <div style="margin-top: 8px;">
+                <button type="button" class="btn-gold" @click="applyJson">JSONを反映</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="luxury-footer">
+        ※本ツールは営業説明・資産形成イメージ共有を目的としたシミュレーションです。将来の価格・金利・運用成果を保証するものではありません。
+      </footer>
+    </div>
+
+    <script>
+      const { createApp, ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick } = Vue;
+
+      // 2006年12月〜2026年11月（240ヶ月）の基準スナップショット
+      const KEY_SNAPSHOTS = [
+        { ym: '2006-12', stPrime: 1.675, varBase: 2.675, varSurf: 0.825, flat35: 2.650, nikkei: 17225, condoPrice: 5480, itochu: 168.0 },
+        { ym: '2007-06', stPrime: 1.875, varBase: 2.875, varSurf: 1.025, flat35: 2.850, nikkei: 17850, condoPrice: 5635, itochu: 192.0 },
+        { ym: '2008-10', stPrime: 1.875, varBase: 2.875, varSurf: 1.025, flat35: 2.500, nikkei: 8576,  condoPrice: 5542, itochu: 109.8 },
+        { ym: '2009-06', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 2.450, nikkei: 9958,  condoPrice: 5120, itochu: 115.0 },
+        { ym: '2010-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 2.200, nikkei: 10229, condoPrice: 5080, itochu: 152.0 },
+        { ym: '2011-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 2.080, nikkei: 8455,  condoPrice: 5210, itochu: 148.0 },
+        { ym: '2012-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.900, nikkei: 10395, condoPrice: 5420, itochu: 175.0 },
+        { ym: '2013-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.880, nikkei: 16291, condoPrice: 5850, itochu: 224.0 },
+        { ym: '2014-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.540, nikkei: 17450, condoPrice: 6120, itochu: 256.0 },
+        { ym: '2015-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.480, nikkei: 19033, condoPrice: 6480, itochu: 282.0 },
+        { ym: '2016-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.100, nikkei: 19114, condoPrice: 6629, itochu: 278.0 },
+        { ym: '2017-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.240, nikkei: 22764, condoPrice: 6950, itochu: 345.0 },
+        { ym: '2018-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.350, nikkei: 20014, condoPrice: 7180, itochu: 350.0 },
+        { ym: '2019-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.280, nikkei: 23656, condoPrice: 7290, itochu: 420.0 },
+        { ym: '2020-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.310, nikkei: 27444, condoPrice: 7650, itochu: 510.0 },
+        { ym: '2021-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.340, nikkei: 28791, condoPrice: 8140, itochu: 675.0 },
+        { ym: '2022-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.620, nikkei: 26094, condoPrice: 8420, itochu: 820.0 },
+        { ym: '2023-12', stPrime: 1.475, varBase: 2.475, varSurf: 0.475, flat35: 1.820, nikkei: 33464, condoPrice: 10250, itochu: 1120.0 },
+        { ym: '2024-12', stPrime: 1.625, varBase: 2.625, varSurf: 0.625, flat35: 1.860, nikkei: 39894, condoPrice: 11680, itochu: 1520.0 },
+        { ym: '2025-12', stPrime: 1.875, varBase: 2.875, varSurf: 0.875, flat35: 2.150, nikkei: 45200, condoPrice: 13450, itochu: 1710.0 },
+        { ym: '2026-06', stPrime: 2.125, varBase: 3.125, varSurf: 1.025, flat35: 2.750, nikkei: 62340, condoPrice: 16200, itochu: 1865.0 },
+        { ym: '2026-11', stPrime: 2.625, varBase: 3.625, varSurf: 1.332, flat35: 3.810, nikkei: 59350, condoPrice: 12800, itochu: 2310.0 }
+      ];
+
+      function buildMonthList(startYm = '2006-12', count = 240) {
+        const [sy, sm] = startYm.split('-').map(Number);
+        const months = [];
+        for (let i = 0; i < count; i++) {
+          const totalMonths = (sy * 12 + (sm - 1)) + i;
+          const year = Math.floor(totalMonths / 12);
+          const month = (totalMonths % 12) + 1;
+          const ym = `${year}-${String(month).padStart(2, '0')}`;
+          months.push({ ym, year, month, index: i });
+        }
+        return months;
+      }
+
+      function createInitialMonthlyRecords() {
+        const timeline = buildMonthList('2006-12', 240);
+        const snapMap = new Map(KEY_SNAPSHOTS.map((s) => [s.ym, s]));
+        const snapIndices = timeline
+          .map((t, idx) => ({ idx, ym: t.ym, snap: snapMap.get(t.ym) }))
+          .filter((item) => Boolean(item.snap));
+
+        const records = [];
+        for (let i = 0; i < timeline.length; i++) {
+          const { ym, year, month } = timeline[i];
+          let left = snapIndices[0];
+          let right = snapIndices[snapIndices.length - 1];
+
+          for (let k = 0; k < snapIndices.length - 1; k++) {
+            if (i >= snapIndices[k].idx && i <= snapIndices[k + 1].idx) {
+              left = snapIndices[k];
+              right = snapIndices[k + 1];
+              break;
+            }
+          }
+
+          const span = Math.max(1, right.idx - left.idx);
+          const ratio = (i - left.idx) / span;
+          const lerp = (a, b, digits = 3) => {
+            const val = a + (b - a) * ratio;
+            const factor = Math.pow(10, digits);
+            return Math.round(val * factor) / factor;
+          };
+
+          const stPrime = lerp(left.snap.stPrime, right.snap.stPrime, 3);
+          const varBase = lerp(left.snap.varBase, right.snap.varBase, 3);
+          const varSurf = lerp(left.snap.varSurf, right.snap.varSurf, 3);
+          const flat35 = lerp(left.snap.flat35, right.snap.flat35, 3);
+          const nikkei = Math.round(lerp(left.snap.nikkei, right.snap.nikkei, 0));
+          const condoPrice = Math.round(lerp(left.snap.condoPrice, right.snap.condoPrice, 0));
+          const itochu = lerp(left.snap.itochu, right.snap.itochu, 1);
+
+          const prevNikkei = i === 0 ? nikkei : records[i - 1].nikkei;
+          const prevCondo = i === 0 ? condoPrice : records[i - 1].condoPrice;
+
+          records.push({
+            ym,
+            year,
+            month,
+            stPrime,
+            varBase,
+            varSurf,
+            flat35,
+            nikkei,
+            condoPrice,
+            nikkeiMom: i === 0 || prevNikkei === 0 ? 0 : (nikkei - prevNikkei) / prevNikkei,
+            condoMom: i === 0 || prevCondo === 0 ? 0 : (condoPrice - prevCondo) / prevCondo,
+            itochu
+          });
+        }
+        return records;
+      }
+
+      function computeAnnualSummary(records) {
+        const baseCondo = records.length > 0 && records[0].condoPrice > 0 ? records[0].condoPrice : 5480;
+        const grouped = new Map();
+        for (const r of records) {
+          if (!grouped.has(r.year)) grouped.set(r.year, []);
+          grouped.get(r.year).push(r);
+        }
+        const avg = (arr, key) => arr.reduce((acc, item) => acc + Number(item[key] || 0), 0) / arr.length;
+
+        return Array.from(grouped.entries())
+          .sort((a, b) => a[0] - b[0])
+          .map(([year, rows]) => {
+            const condoAvg = avg(rows, 'condoPrice');
+            return {
+              year,
+              monthsCount: rows.length,
+              stPrime: avg(rows, 'stPrime'),
+              varBase: avg(rows, 'varBase'),
+              varSurf: avg(rows, 'varSurf'),
+              flat35: avg(rows, 'flat35'),
+              nikkei: avg(rows, 'nikkei'),
+              condoPrice: condoAvg,
+              condoMultiplier: condoAvg / baseCondo,
+              itochu: avg(rows, 'itochu')
+            };
+          });
+      }
+
+      const STORAGE_KEY = 'luxury_re_market_data_v1';
+
+      function recalculateMom(rows) {
+        return rows.map((row, idx) => {
+          const prev = idx > 0 ? rows[idx - 1] : null;
+          return {
+            ...row,
+            year: Number(row.ym.slice(0, 4)),
+            month: Number(row.ym.slice(5, 7)),
+            nikkeiMom:
+              idx === 0 || !prev || !prev.nikkei ? 0 : (Number(row.nikkei) - Number(prev.nikkei)) / Number(prev.nikkei),
+            condoMom:
+              idx === 0 || !prev || !prev.condoPrice
+                ? 0
+                : (Number(row.condoPrice) - Number(prev.condoPrice)) / Number(prev.condoPrice)
+          };
+        });
+      }
+
+      function loadInitialRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return recalculateMom(parsed);
+            }
+          }
+        } catch (e) {
+          console.warn('localStorage load fallback:', e);
+        }
+        return recalculateMom(createInitialMonthlyRecords());
+      }
+
+      createApp({
+        setup() {
+          const activeTab = ref('trends');
+          const granularity = ref('annual');
+          const chartCanvas = ref(null);
+          let chartInstance = null;
+
+          const state = reactive({
+            records: loadInitialRecords()
+          });
+
+          function persist() {
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+            } catch (e) {
+              console.warn('localStorage save error:', e);
+            }
+          }
+
+          const monthlyRecords = computed(() => state.records);
+          const annualSummary = computed(() => computeAnnualSummary(state.records));
+          const latestRecord = computed(() => state.records[state.records.length - 1] || null);
+          const firstRecord = computed(() => state.records[0] || null);
+
+          const condoGrowthRatio = computed(() => {
+            if (!firstRecord.value || !latestRecord.value || !firstRecord.value.condoPrice) return '1.00';
+            return (latestRecord.value.condoPrice / firstRecord.value.condoPrice).toFixed(2);
+          });
+
+          const nikkeiGrowthRatio = computed(() => {
+            if (!firstRecord.value || !latestRecord.value || !firstRecord.value.nikkei) return '1.00';
+            return (latestRecord.value.nikkei / firstRecord.value.nikkei).toFixed(2);
+          });
+
+          // グラフ描画
+          const chartPoints = computed(() => {
+            if (granularity.value === 'monthly') {
+              return monthlyRecords.value.map((r) => ({
+                label: r.ym,
+                condo: Number(r.condoPrice),
+                nikkei: Number(r.nikkei),
+                varSurf: Number(r.varSurf),
+                flat35: Number(r.flat35)
+              }));
+            }
+            return annualSummary.value.map((r) => ({
+              label: `${r.year}年`,
+              condo: Math.round(r.condoPrice),
+              nikkei: Math.round(r.nikkei),
+              varSurf: Number(r.varSurf.toFixed(3)),
+              flat35: Number(r.flat35.toFixed(2))
+            }));
+          });
+
+          function renderChart() {
+            if (!chartCanvas.value || typeof Chart === 'undefined') return;
+            if (chartInstance) {
+              chartInstance.destroy();
+              chartInstance = null;
+            }
+            const pts = chartPoints.value;
+            chartInstance = new Chart(chartCanvas.value, {
+              type: 'line',
+              data: {
+                labels: pts.map((p) => p.label),
+                datasets: [
+                  {
+                    label: '東京23区新築マンション平均（万円）',
+                    data: pts.map((p) => p.condo),
+                    borderColor: '#c5a059',
+                    backgroundColor: 'rgba(197, 160, 89, 0.16)',
+                    yAxisID: 'yCondo',
+                    borderWidth: 3,
+                    pointRadius: granularity.value === 'annual' ? 3.5 : 1,
+                    tension: 0.25,
+                    fill: true
+                  },
+                  {
+                    label: '日経平均株価（円）',
+                    data: pts.map((p) => p.nikkei),
+                    borderColor: '#1e3a8a',
+                    backgroundColor: 'transparent',
+                    yAxisID: 'yNikkei',
+                    borderWidth: 2,
+                    pointRadius: granularity.value === 'annual' ? 2.5 : 0.8,
+                    tension: 0.2
+                  },
+                  {
+                    label: 'フラット35金利（%）',
+                    data: pts.map((p) => p.flat35),
+                    borderColor: '#9f1239',
+                    backgroundColor: 'transparent',
+                    yAxisID: 'yRate',
+                    borderWidth: 2,
+                    borderDash: [5, 4],
+                    pointRadius: 2,
+                    tension: 0.2
+                  },
+                  {
+                    label: '変動金利・表面（%）',
+                    data: pts.map((p) => p.varSurf),
+                    borderColor: '#0f766e',
+                    backgroundColor: 'transparent',
+                    yAxisID: 'yRate',
+                    borderWidth: 2,
+                    pointRadius: 2,
+                    tension: 0.2
+                  }
+                ]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                  legend: {
+                    position: 'top',
+                    labels: { usePointStyle: true, padding: 16, font: { size: 12 } }
+                  }
+                },
+                scales: {
+                  yCondo: {
+                    type: 'linear',
+                    position: 'left',
+                    title: { display: true, text: 'マンション価格（万円）' },
+                    grid: { color: 'rgba(16, 24, 39, 0.06)' }
+                  },
+                  yNikkei: {
+                    type: 'linear',
+                    position: 'right',
+                    title: { display: true, text: '日経平均（円）' },
+                    grid: { drawOnChartArea: false }
+                  },
+                  yRate: {
+                    type: 'linear',
+                    position: 'right',
+                    offset: true,
+                    min: 0,
+                    title: { display: true, text: '金利（%）' },
+                    grid: { drawOnChartArea: false }
+                  }
+                }
+              }
+            });
+          }
+
+          watch(
+            [activeTab, granularity, chartPoints],
+            async ([tab]) => {
+              if (tab === 'trends') {
+                await nextTick();
+                renderChart();
+              }
+            },
+            { deep: true }
+          );
+
+          onMounted(async () => {
+            await nextTick();
+            renderChart();
+          });
+
+          onBeforeUnmount(() => {
+            if (chartInstance) chartInstance.destroy();
+          });
+
+          // 早期購入メリット試算
+          const pastYm = ref('2016-12');
+          const loanYears = ref(35);
+          const downPaymentRate = ref(10);
+          const rateType = ref('varSurf');
+
+          const selectablePastRecords = computed(() => {
+            return monthlyRecords.value.filter((r) => r.ym !== latestRecord.value?.ym);
+          });
+
+          const selectedPast = computed(() => {
+            return monthlyRecords.value.find((r) => r.ym === pastYm.value) || monthlyRecords.value[0];
+          });
+
+          function calcMonthlyPayment(principalMan, annualRatePct, years) {
+            const principal = Math.max(0, Number(principalMan) * 10000);
+            const monthlyRate = Number(annualRatePct) / 100 / 12;
+            const n = Number(years) * 12;
+            if (principal === 0 || n <= 0) return 0;
+            if (monthlyRate === 0) return Math.round(principal / n);
+            const factor = Math.pow(1 + monthlyRate, n);
+            return Math.round((principal * (monthlyRate * factor)) / (factor - 1));
+          }
+
+          const comparison = computed(() => {
+            const past = selectedPast.value;
+            const now = latestRecord.value;
+            if (!past || !now) return null;
+
+            const pastPrice = Number(past.condoPrice);
+            const nowPrice = Number(now.condoPrice);
+            const pastRate = Number(past[rateType.value]);
+            const nowRate = Number(now[rateType.value]);
+
+            const pastLoan = pastPrice * (1 - downPaymentRate.value / 100);
+            const nowLoan = nowPrice * (1 - downPaymentRate.value / 100);
+
+            const pastMonthly = calcMonthlyPayment(pastLoan, pastRate, loanYears.value);
+            const nowMonthly = calcMonthlyPayment(nowLoan, nowRate, loanYears.value);
+
+            return {
+              pastYm: past.ym,
+              nowYm: now.ym,
+              pastPrice,
+              nowPrice,
+              priceAppreciationMan: nowPrice - pastPrice,
+              priceGrowthRatio: pastPrice > 0 ? nowPrice / pastPrice : 1,
+              pastRate,
+              nowRate,
+              pastMonthly,
+              nowMonthly,
+              monthlyDiff: nowMonthly - pastMonthly
+            };
+          });
+
+          // 管理者データ編集
+          const searchYm = ref('');
+          const statusMessage = ref('');
+          const jsonBuffer = ref('');
+          const newRow = ref({
+            ym: '2026-12',
+            stPrime: 2.625,
+            varBase: 3.625,
+            varSurf: 1.332,
+            flat35: 3.81,
+            nikkei: 59500,
+            condoPrice: 12900,
+            itochu: 2320
+          });
+
+          const filteredRecords = computed(() => {
+            const q = searchYm.value.trim();
+            if (!q) return monthlyRecords.value.slice(-36).reverse();
+            return monthlyRecords.value.filter((r) => r.ym.includes(q)).slice().reverse();
+          });
+
+          function handleFieldChange(ym, field, rawVal) {
+            const num = Number(rawVal);
+            if (Number.isNaN(num)) return;
+            const idx = state.records.findIndex((r) => r.ym === ym);
+            if (idx === -1) return;
+            const updated = [...state.records];
+            updated[idx] = { ...updated[idx], [field]: num };
+            state.records = recalculateMom(updated);
+            persist();
+            statusMessage.value = `${ym} のデータを更新しました。`;
+          }
+
+          function handleAddNew() {
+            if (!/^\d{4}-\d{2}$/.test(newRow.value.ym)) {
+              statusMessage.value = '対象年月は YYYY-MM 形式で入力してください。';
+              return;
+            }
+            const rowObj = {
+              ...newRow.value,
+              year: Number(newRow.value.ym.slice(0, 4)),
+              month: Number(newRow.value.ym.slice(5, 7))
+            };
+            const existsIdx = state.records.findIndex((r) => r.ym === rowObj.ym);
+            const updated = [...state.records];
+            if (existsIdx >= 0) {
+              updated[existsIdx] = { ...updated[existsIdx], ...rowObj };
+            } else {
+              updated.push(rowObj);
+              updated.sort((a, b) => a.ym.localeCompare(b.ym));
+            }
+            state.records = recalculateMom(updated);
+            persist();
+            statusMessage.value = `${rowObj.ym} のデータを保存しました。`;
+          }
+
+          function exportJson() {
+            jsonBuffer.value = JSON.stringify(state.records, null, 2);
+            statusMessage.value = '現在の全データをJSON形式で出力しました。';
+          }
+
+          function applyJson() {
+            try {
+              const parsed = JSON.parse(jsonBuffer.value);
+              if (!Array.isArray(parsed) || parsed.length === 0) {
+                throw new Error('有効な配列データではありません。');
+              }
+              state.records = recalculateMom(parsed);
+              persist();
+              statusMessage.value = 'JSONデータを反映しました。';
+            } catch (err) {
+              statusMessage.value = `取り込みエラー: ${err.message}`;
+            }
+          }
+
+          function handleReset() {
+            state.records = recalculateMom(createInitialMonthlyRecords());
+            jsonBuffer.value = '';
+            persist();
+            statusMessage.value = '初期データへリセットしました。';
+          }
+
+          return {
+            activeTab,
+            granularity,
+            chartCanvas,
+            monthlyRecords,
+            annualSummary,
+            latestRecord,
+            firstRecord,
+            condoGrowthRatio,
+            nikkeiGrowthRatio,
+            pastYm,
+            loanYears,
+            downPaymentRate,
+            rateType,
+            selectablePastRecords,
+            comparison,
+            searchYm,
+            statusMessage,
+            jsonBuffer,
+            newRow,
+            filteredRecords,
+            handleFieldChange,
+            handleAddNew,
+            exportJson,
+            applyJson,
+            handleReset
+          };
+        }
+      }).mount('#app');
+    </script>
+  </body>
+</html>
