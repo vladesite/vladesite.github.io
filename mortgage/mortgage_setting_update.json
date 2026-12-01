@@ -1,6 +1,6 @@
 {
   "version": "4.0-vue",
-  "exportDate": "2026-11-06T04:18:30.571Z",
+  "exportDate": "2026-12-01T02:34:35.337Z",
   "conditions": {
     "income": 890,
     "amount": 7930,
@@ -202,12 +202,13 @@
       "examCondition": "一律40%(最低年収300万)",
       "status": "審査未定",
       "memo": "38年〜50年は金利+0.1%。事務手数料定額/定率選択可。",
-      "examYears": 42,
+      "examYears": 35,
       "examLimit": 40,
       "_lastSig": "820_7240_42_3.5_42_40",
       "checkRatio": 40,
       "repaymentYears": 42,
-      "completionAge": 79
+      "completionAge": 79,
+      "isManualExamYears": true
     },
     {
       "id": "1792305457364",
