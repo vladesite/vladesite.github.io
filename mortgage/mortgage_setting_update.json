@@ -1,10 +1,10 @@
 {
   "version": "4.0-vue",
-  "exportDate": "2026-12-01T02:34:35.337Z",
+  "exportDate": "2026-12-01T02:52:06.312Z",
   "conditions": {
     "income": 890,
     "amount": 7930,
-    "age": 37,
+    "age": 31,
     "filterType": "all"
   },
   "columnKeys": [
@@ -164,10 +164,10 @@
       "examCondition": "年収300万〜(25%〜40%)",
       "status": "審査可能",
       "memo": "41〜50年借入は金利+0.15%〜+0.2%。手数料: 借入×2.2%。",
-      "examYears": 42,
+      "examYears": 48,
       "_lastSig": "820_7240_42_3.25_35_40",
       "checkRatio": 40,
-      "repaymentYears": 42,
+      "repaymentYears": 48,
       "completionAge": 79
     },
     {
@@ -183,10 +183,10 @@
       "examCondition": "原則35%(最低年収400万)",
       "status": "審査未定",
       "memo": "完済時85歳未満。自己資金10%以上で金利優遇あり。",
-      "examYears": 47,
+      "examYears": 50,
       "_lastSig": "820_7240_42_4_42_35",
       "checkRatio": 40,
-      "repaymentYears": 47,
+      "repaymentYears": 50,
       "completionAge": 84
     },
     {
@@ -206,7 +206,7 @@
       "examLimit": 40,
       "_lastSig": "820_7240_42_3.5_42_40",
       "checkRatio": 40,
-      "repaymentYears": 42,
+      "repaymentYears": 48,
       "completionAge": 79
     },
     {
@@ -242,11 +242,11 @@
       "examCondition": "返済比率 45%以内",
       "status": "審査可能",
       "memo": "契約・派遣社員可能。",
-      "examYears": 42,
+      "examYears": 48,
       "examLimit": 45,
       "_lastSig": "820_7240_42_3.5_42_45",
       "checkRatio": 45,
-      "repaymentYears": 42,
+      "repaymentYears": 48,
       "completionAge": 79
     },
     {
@@ -258,13 +258,13 @@
       "addRate": 0,
       "examRate": 4.452,
       "maxYears": 50,
-      "examYears": 42,
+      "examYears": 48,
       "checkRatio": 35,
       "cancerInsurance": "がん50%+就業保障基本付帯（50歳未満）",
       "examCondition": "返済比率 35%以内※上場企業と一般では優遇が違う　",
       "status": "審査不可",
       "memo": "借入条件関係なく、事務手数料が一律33万",
-      "repaymentYears": 42,
+      "repaymentYears": 48,
       "completionAge": 79
     },
     {
@@ -297,8 +297,8 @@
       "examRate": 3.83,
       "maxYears": 50,
       "completionAge": 79,
-      "repaymentYears": 42,
-      "examYears": 42,
+      "repaymentYears": 48,
+      "examYears": 48,
       "isManualExamYears": false,
       "checkRatio": 35,
       "cancerInsurance": "がん50%+4大疾病基本付帯（51歳未満）",
@@ -341,11 +341,11 @@
       "examCondition": "返済比率 45%以上も可能かも。",
       "status": "審査可能",
       "memo": "年収の10倍まで可能。SET対応不可！SBI保証。",
-      "examYears": 42,
+      "examYears": 48,
       "examLimit": 45,
       "_lastSig": "820_7240_42_4_40_45",
       "checkRatio": 45,
-      "repaymentYears": 42,
+      "repaymentYears": 48,
       "completionAge": 79
     },
     {
@@ -361,11 +361,11 @@
       "examCondition": "返済比率 40%以内",
       "status": "審査可能",
       "memo": "完済時85歳未満。厳しい客向け。Web審査可能。手数料:借入×2.2%+5.5万",
-      "examYears": 47,
+      "examYears": 50,
       "examLimit": 40,
       "_lastSig": "820_7240_42_3.5_42_40",
       "checkRatio": 40,
-      "repaymentYears": 47,
+      "repaymentYears": 50,
       "completionAge": 84
     }
   ]
