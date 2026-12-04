@@ -318,8 +318,7 @@
       "checkRatio": 50,
       "repaymentYears": 40,
       "completionAge": 79,
-      "examMaxYears": null,
-      "isManualExamYears": true
+      "examMaxYears": 35
     },
     {
       "id": "1793933061250",
