@@ -558,6 +558,29 @@
             </select>
           </div>
         </div>
+
+        <!-- 外部の住宅ローン商品情報取得API（最新JSON/データフィード連携） -->
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 no-print">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
+            <span class="inline-flex items-center space-x-1 text-[11px] font-semibold text-sky-800 shrink-0">
+              <i data-lucide="refresh-cw" :class="['w-3.5 h-3.5 text-sky-600', isSyncingFeed ? 'animate-spin' : '']"></i>
+              <span>最新データフィードAPI:</span>
+            </span>
+            <input type="url" v-model.trim="feedApiUrl" @change="saveFeedConfig" placeholder="https://.../mortgage_setting_update.json"
+              class="flex-1 min-w-0 px-2.5 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:bg-white focus:border-sky-500 focus:outline-none">
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <label class="inline-flex items-center space-x-1 text-[11px] text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" v-model="autoSyncFeedOnLoad" @change="saveFeedConfig" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+              <span>起動時に最新取得</span>
+            </label>
+            <button type="button" @click="syncFromExternalApi(true)" :disabled="isSyncingFeed"
+              class="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg shadow-sm transition">
+              <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+              <span>{{ isSyncingFeed ? '取得中...' : '最新金利・条件を取得' }}</span>
+            </button>
+          </div>
+        </div>
       </section>
 
       <!-- 比較テーブル -->
@@ -796,6 +819,10 @@
     const STORAGE_KEY_COL_WIDTHS = 'mortgage_simulator_col_widths_v15';
     const STORAGE_KEY_COL_ORDER = 'mortgage_simulator_col_order_v15';
     const STORAGE_KEY_EXPORT_DATE = 'mortgage_simulator_export_date_v15';
+    const STORAGE_KEY_FEED_URL = 'mortgage_simulator_feed_url_v15';
+    const STORAGE_KEY_FEED_AUTO = 'mortgage_simulator_feed_auto_v15';
+
+    const DEFAULT_MORTGAGE_FEED_URL = 'https://vladesite.github.io/mortgage/mortgage_setting_update.json';
 
     // デフォルト列順キー配列（完済時年齢、返済期間を追加）
     const defaultColumnKeys = ['name', 'type', 'baseRate', 'preferentialRate', 'addRate', 'appliedRate', 'examRate', 'maxYears', 'completionAge', 'repaymentYears', 'monthlyPayment', 'examYears', 'examRatio', 'checkRatio', 'cancerInsurance', 'examCondition', 'status', 'memo', 'action'];
@@ -848,6 +875,9 @@
         const isExamColumnsHidden = ref(false);
         const printDate = ref('');
         const rawExportDate = ref('');
+        const feedApiUrl = ref(DEFAULT_MORTGAGE_FEED_URL);
+        const autoSyncFeedOnLoad = ref(true);
+        const isSyncingFeed = ref(false);
 
         // フォーカス中の金利入力バッファ（入力途中の強制フォーマット防止用）
         const activeRateDrafts = reactive({});
@@ -955,6 +985,8 @@
             localStorage.setItem(STORAGE_KEY_CONDITIONS, JSON.stringify(conditions));
             localStorage.setItem(STORAGE_KEY_COL_WIDTHS, JSON.stringify(columnWidths.value));
             localStorage.setItem(STORAGE_KEY_COL_ORDER, JSON.stringify(columnKeys.value));
+            localStorage.setItem(STORAGE_KEY_FEED_URL, feedApiUrl.value || DEFAULT_MORTGAGE_FEED_URL);
+            localStorage.setItem(STORAGE_KEY_FEED_AUTO, String(Boolean(autoSyncFeedOnLoad.value)));
             if (rawExportDate.value) {
               localStorage.setItem(STORAGE_KEY_EXPORT_DATE, rawExportDate.value);
             }
@@ -964,8 +996,142 @@
           }
         };
 
+        const saveFeedConfig = () => {
+          if (!feedApiUrl.value) {
+            feedApiUrl.value = DEFAULT_MORTGAGE_FEED_URL;
+          }
+          saveToStorage();
+        };
+
+        // 外部API / データフィードJSONレスポンスを正規化して適用する
+        const applyFeedPayload = (imported, { mergeExisting = false } = {}) => {
+          if (!imported || typeof imported !== 'object') return false;
+          const rawBanks = Array.isArray(imported.banks)
+            ? imported.banks
+            : (Array.isArray(imported.data) ? imported.data : (Array.isArray(imported.items) ? imported.items : null));
+          if (!rawBanks) return false;
+
+          const normalizedList = rawBanks.map((b, i) => normalizeBankItem(b, i));
+
+          if (mergeExisting && Array.isArray(bankData.value) && bankData.value.length > 0) {
+            // 既存行の並び順・手動フラグを維持しつつ、一致する金融機関の金利・審査条件を更新し、新規行を追加
+            const feedByName = new Map();
+            const feedById = new Map();
+            normalizedList.forEach(nb => {
+              if (nb.id) feedById.set(String(nb.id), nb);
+              if (nb.name) feedByName.set(String(nb.name).trim(), nb);
+            });
+
+            const matchedIds = new Set();
+            const updatedExisting = bankData.value.map((existing, idx) => {
+              const matched = feedById.get(String(existing.id)) || feedByName.get(String(existing.name || '').trim());
+              if (!matched) return existing;
+              matchedIds.add(matched.id);
+              return normalizeBankItem({
+                ...existing,
+                baseRate: matched.baseRate !== undefined ? matched.baseRate : existing.baseRate,
+                preferentialRate: matched.preferentialRate !== undefined ? matched.preferentialRate : existing.preferentialRate,
+                addRate: matched.addRate !== undefined ? matched.addRate : existing.addRate,
+                examRate: matched.examRate !== undefined ? matched.examRate : existing.examRate,
+                maxYears: matched.maxYears !== undefined ? matched.maxYears : existing.maxYears,
+                examMaxYears: matched.examMaxYears !== undefined ? matched.examMaxYears : existing.examMaxYears,
+                completionAge: matched.completionAge !== undefined ? matched.completionAge : existing.completionAge,
+                checkRatio: matched.checkRatio !== undefined ? matched.checkRatio : existing.checkRatio,
+                cancerInsurance: matched.cancerInsurance || existing.cancerInsurance,
+                examCondition: matched.examCondition || existing.examCondition,
+                memo: matched.memo || existing.memo,
+                isManualRepaymentYears: false,
+                isManualExamYears: false
+              }, idx);
+            });
+
+            const newlyAdded = normalizedList.filter(nb => !matchedIds.has(nb.id));
+            bankData.value = [...updatedExisting, ...newlyAdded];
+          } else {
+            bankData.value = normalizedList;
+          }
+
+          if (Array.isArray(imported.columnWidths) && imported.columnWidths.length > 0) {
+            columnWidths.value = imported.columnWidths;
+          }
+          if (Array.isArray(imported.columnKeys) && imported.columnKeys.length > 0) {
+            columnKeys.value = imported.columnKeys;
+          }
+          if (imported.exportDate || imported.updatedAt || imported.lastUpdated) {
+            rawExportDate.value = imported.exportDate || imported.updatedAt || imported.lastUpdated;
+          }
+          if (imported.conditions && typeof imported.conditions === 'object') {
+            Object.assign(conditions, imported.conditions);
+          }
+
+          Object.keys(activeRateDrafts).forEach(k => delete activeRateDrafts[k]);
+          saveToStorage();
+          refreshIcons();
+          return true;
+        };
+
+        // 外部の住宅ローン商品情報取得API（最新JSON/データフィード）からデータを取得
+        const fetchMortgageFeed = async (targetUrl, timeoutMs = 8000) => {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timerId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+          try {
+            const response = await fetch(targetUrl, {
+              method: 'GET',
+              cache: 'no-store',
+              headers: { 'Accept': 'application/json' },
+              signal: controller ? controller.signal : undefined
+            });
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            return await response.json();
+          } finally {
+            if (timerId) clearTimeout(timerId);
+          }
+        };
+
+        const syncFromExternalApi = async (notifyUser = true) => {
+          const endpoint = (feedApiUrl.value || DEFAULT_MORTGAGE_FEED_URL).trim();
+          if (!endpoint) {
+            if (notifyUser) showToast('データフィードAPIのURLを入力してください。', 'warning');
+            return false;
+          }
+
+          isSyncingFeed.value = true;
+          refreshIcons();
+          try {
+            const imported = await fetchMortgageFeed(endpoint);
+            const applied = applyFeedPayload(imported, { mergeExisting: true });
+            if (applied) {
+              if (notifyUser) {
+                showToast('外部データフィードから最新の金利・審査条件を取得しました。');
+              }
+              return true;
+            }
+            if (notifyUser) {
+              showToast('APIレスポンスに有効な住宅ローンデータが含まれていません。', 'warning');
+            }
+            return false;
+          } catch (err) {
+            console.warn('External Mortgage Feed Sync Error:', err);
+            if (notifyUser) {
+              showToast(`最新データの取得に失敗しました（${err.message || '通信エラー'}）。保存済みデータを表示します。`, 'warning');
+            }
+            return false;
+          } finally {
+            isSyncingFeed.value = false;
+            refreshIcons();
+          }
+        };
+
         const loadFromStorageLocally = () => {
           try {
+            const savedFeedUrl = localStorage.getItem(STORAGE_KEY_FEED_URL);
+            if (savedFeedUrl) feedApiUrl.value = savedFeedUrl;
+
+            const savedFeedAuto = localStorage.getItem(STORAGE_KEY_FEED_AUTO);
+            if (savedFeedAuto !== null) autoSyncFeedOnLoad.value = savedFeedAuto === 'true';
+
             const savedData = localStorage.getItem(STORAGE_KEY_DATA);
             if (savedData) {
               const parsed = JSON.parse(savedData);
@@ -1464,29 +1630,20 @@
           const now = new Date();
           printDate.value = now.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' });
 
+          loadFromStorageLocally();
+
           if (!localStorage.getItem(STORAGE_KEY_DATA)) {
             try {
-              const response = await fetch('https://vladesite.github.io/mortgage/mortgage_setting_update.json');
-              if (response.ok) {
-                const imported = await response.json();
-                if (imported && imported.banks && Array.isArray(imported.banks)) {
-                  bankData.value = imported.banks.map((b, i) => normalizeBankItem(b, i));
-                  if (Array.isArray(imported.columnWidths)) columnWidths.value = imported.columnWidths;
-                  if (Array.isArray(imported.columnKeys)) columnKeys.value = imported.columnKeys;
-                  if (imported.exportDate) rawExportDate.value = imported.exportDate;
-                  if (imported.conditions && typeof imported.conditions === 'object') Object.assign(conditions, imported.conditions);
-                  saveToStorage();
-                } else {
-                  loadFromStorageLocally();
-                }
-              } else {
-                loadFromStorageLocally();
+              const imported = await fetchMortgageFeed(feedApiUrl.value || DEFAULT_MORTGAGE_FEED_URL);
+              const applied = applyFeedPayload(imported, { mergeExisting: false });
+              if (applied) {
+                showToast('最新データフィードから初期データを読み込みました。');
               }
             } catch (err) {
-              loadFromStorageLocally();
+              // 取得失敗時は初期内蔵データを使用
             }
-          } else {
-            loadFromStorageLocally();
+          } else if (autoSyncFeedOnLoad.value) {
+            await syncFromExternalApi(false);
           }
 
           refreshIcons();
@@ -1500,6 +1657,9 @@
           isExamColumnsHidden,
           printDate,
           rawExportDate,
+          feedApiUrl,
+          autoSyncFeedOnLoad,
+          isSyncingFeed,
           dataVersionText,
           dataUpdateText,
           modal,
@@ -1507,6 +1667,8 @@
           visibleBanks,
           getColumnHeaderName,
           saveToStorage,
+          saveFeedConfig,
+          syncFromExternalApi,
           calculateAppliedRate,
           calculateMonthlyPaymentVal,
           getRepaymentYears,
