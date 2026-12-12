@@ -1,15 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-QNQPQ1SSRX"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-QNQPQ1SSRX');
-</script>    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>首都圏鉄道路線図ヒートマップエディター</title>
@@ -21,102 +12,130 @@
     <!-- Chart.js for Statistics -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap');
         body { font-family: 'Noto Sans JP', 'Inter', sans-serif; }
-        .map-container { cursor: grab; overflow: hidden; position: relative; }
+        .map-container { cursor: grab; overflow: hidden; position: relative; touch-action: none; }
         .map-container:active { cursor: grabbing; }
-        .station-tooltip {
-            pointer-events: none;
-            transition: opacity 0.15s ease-in-out;
+        
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* ローディングアニメーション */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.7; }
         }
+        .animate-pulse-slow { animation: pulse-ring 2s infinite ease-in-out; }
     </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col select-none">
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col select-none">
 
     <!-- ヘッダー -->
-    <header class="bg-slate-950 border-b border-slate-800 sticky top-0 z-50 px-4 py-3 shadow-md flex flex-wrap justify-between items-center gap-3">
-        <div class="flex items-center space-x-3">
-            <div class="bg-indigo-600 p-2.5 rounded-xl shadow-inner flex items-center justify-center">
-                <i class="fa-solid fa-train-subway text-white text-lg"></i>
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 px-4 sm:px-6 py-3 shadow-sm flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center space-x-3.5">
+            <div class="bg-gradient-to-br from-blue-700 to-indigo-800 p-2.5 rounded-xl shadow-md flex items-center justify-center text-white">
+                <i class="fa-solid fa-city text-lg"></i>
             </div>
             <div>
-                <h1 class="text-lg font-bold tracking-tight text-white flex items-center space-x-2">
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 flex flex-wrap items-center gap-2">
                     <span>首都圏鉄道路線図ヒートマップエディター</span>
-                    <span id="docDateDisplay" class="text-xs px-2 py-0.5 bg-indigo-900/60 text-indigo-300 border border-indigo-700/50 rounded-full">社内資料 2026/10月</span>
+                    <span id="docDateDisplay" class="text-[11px] font-bold px-2.5 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full">社内資料 2026/10月</span>
                 </h1>
-                <p class="text-xs text-slate-400">路線図自動リンク・駅別＆単価ヒートマップ統合管理</p>
+                <p class="text-xs text-slate-500 hidden sm:block">新築マンション相場・駅別坪単価＆周辺物件マーケット分析システム</p>
             </div>
         </div>
-        <div class="flex items-center space-x-2 flex-wrap gap-2">
-            <button onclick="printMapA3()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-1.5 shadow" title="A3サイズで印刷/PDF保存（別タブ）">
-                <i class="fa-solid fa-print"></i>
-                <span>印刷・PDF</span>
+        <div class="flex items-center space-x-2 flex-wrap gap-1.5">
+            <button onclick="openApiModal()" id="headerApiBtn" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 shadow-sm" title="外部Web検索用 Gemini APIキーを設定">
+                <i class="fa-solid fa-key text-amber-600"></i>
+                <span id="headerApiBtnText">API設定</span>
             </button>
-            <button onclick="openLineModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-1.5 shadow">
-                <i class="fa-solid fa-route"></i>
+            <button onclick="batchFetchAllStationLines()" id="batchFetchLinesBtn" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 shadow-sm" title="読み込まれている全駅の利用可能路線を一括取得してデータに保存">
+                <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i>
+                <span id="batchFetchBtnText">全駅路線一括取得</span>
+            </button>
+            <button onclick="printMapA3()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center space-x-1.5 shadow-sm" title="A3サイズで印刷/PDF保存（別タブ）">
+                <i class="fa-solid fa-print"></i>
+                <span>A3印刷・PDF</span>
+            </button>
+            <button onclick="openLineModal()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center space-x-1.5 shadow-sm">
+                <i class="fa-solid fa-route text-blue-600"></i>
                 <span>路線管理</span>
             </button>
-            <button onclick="openAddModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-1.5 shadow">
+            <button onclick="openAddModal()" class="bg-blue-700 hover:bg-blue-800 text-white px-3.5 py-2 rounded-lg text-xs font-semibold transition flex items-center space-x-1.5 shadow-sm">
                 <i class="fa-solid fa-plus"></i>
-                <span>駅データを追加</span>
+                <span>駅を追加</span>
             </button>
-            <button onclick="exportJSON()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center space-x-1.5">
-                <i class="fa-solid fa-download"></i>
-                <span>JSON出力</span>
+            <div class="h-5 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+            <button onclick="reloadRemoteJSON()" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center space-x-1.5 shadow-sm" title="サーバー上の最新 heatmap_new.json を強制再読込">
+                <i class="fa-solid fa-cloud-arrow-down text-sky-600"></i>
+                <span class="hidden lg:inline">WebJSON同期</span>
             </button>
-            <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer flex items-center space-x-1.5">
-                <i class="fa-solid fa-upload"></i>
-                <span>読込</span>
+            <button onclick="exportJSON()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3 py-2 rounded-lg text-xs font-semibold transition flex items-center space-x-1.5 shadow-sm" title="データをJSON形式で保存">
+                <i class="fa-solid fa-download text-slate-500"></i>
+                <span class="hidden md:inline">JSON出力</span>
+            </button>
+            <label class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center space-x-1.5 shadow-sm" title="ローカルのJSONファイルを読込">
+                <i class="fa-solid fa-upload text-slate-500"></i>
+                <span class="hidden md:inline">読込</span>
                 <input type="file" id="importFile" accept=".json" onchange="importData(event)" class="hidden">
             </label>
-            <button onclick="resetData()" class="bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 border border-rose-800/50 px-3 py-1.5 rounded-lg text-xs font-medium transition" title="初期データにリセット">
+            <button onclick="confirmResetData()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-2.5 py-2 rounded-lg text-xs font-semibold transition shadow-sm" title="初期データにリセット">
                 <i class="fa-solid fa-rotate-right"></i>
             </button>
         </div>
     </header>
 
     <!-- メインコンテンツ -->
-    <main class="flex-grow max-w-7xl w-full mx-auto p-4 space-y-4 flex flex-col">
+    <main class="flex-grow max-w-[1440px] w-full mx-auto p-3 sm:p-5 space-y-4 flex flex-col">
 
         <!-- トースト通知 -->
-        <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center space-x-3 pointer-events-none">
-            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
-            <span id="toastMessage" class="text-xs font-medium">通知メッセージ</span>
+        <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-center space-x-3 pointer-events-none">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+            <span id="toastMessage" class="text-xs font-semibold tracking-wide">通知メッセージ</span>
         </div>
 
         <!-- ツールバー -->
-        <div class="bg-slate-950/80 backdrop-blur border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-sm space-y-3">
             <div class="flex flex-wrap justify-between items-center gap-3">
-                <div class="flex border-b border-slate-800 space-x-1 overflow-x-auto">
-                    <button onclick="switchTab('map')" id="tab-map" class="tab-btn px-4 py-2 text-xs font-semibold border-b-2 border-indigo-500 text-indigo-400 whitespace-nowrap transition">
-                        <i class="fa-solid fa-map mr-1"></i> 路線図ビジュアル編集
+                <!-- タブ切替 -->
+                <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200/80 overflow-x-auto">
+                    <button onclick="switchTab('map')" id="tab-map" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-sm whitespace-nowrap transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-map-location-dot"></i>
+                        <span>路線図ヒートマップ</span>
                     </button>
-                    <button onclick="switchTab('table')" id="tab-table" class="tab-btn px-4 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
-                        <i class="fa-solid fa-table mr-1"></i> 駅データ一覧
+                    <button onclick="switchTab('table')" id="tab-table" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 whitespace-nowrap transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-table-list"></i>
+                        <span>駅データ一覧</span>
                     </button>
-                    <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn px-4 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
-                        <i class="fa-solid fa-chart-pie mr-1"></i> 統計グラフ分析
+                    <button onclick="switchTab('analytics')" id="tab-analytics" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 whitespace-nowrap transition flex items-center space-x-1.5">
+                        <i class="fa-solid fa-chart-column"></i>
+                        <span>統計グラフ分析</span>
                     </button>
                 </div>
 
+                <!-- 検索・フィルター・単価切替 -->
                 <div class="flex items-center space-x-2 flex-wrap gap-2">
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
                             <i class="fa-solid fa-magnifying-glass text-xs"></i>
                         </span>
-                        <input type="text" id="searchKeyword" oninput="renderApp()" placeholder="駅名検索..." class="pl-8 pr-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-100">
+                        <input type="text" id="searchKeyword" oninput="renderApp()" placeholder="駅名・路線名で絞り込み..." class="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none text-slate-800 w-40 sm:w-48 transition">
                     </div>
-                    <select id="filterLine" onchange="renderApp()" class="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-200">
+                    <select id="filterLine" onchange="renderApp()" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none text-slate-700">
                         <option value="">すべての路線</option>
                     </select>
-                    <select id="filterPriceRange" onchange="renderApp()" class="px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-200">
+                    <select id="filterPriceRange" onchange="renderApp()" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-medium focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none text-slate-700">
                         <option value="">すべての価格帯</option>
                     </select>
-                    <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg p-0.5 space-x-0.5">
-                        <button id="displayTsuboBtn" onclick="setDisplayValueType('tsubo')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm">
+                    <div class="flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 space-x-0.5">
+                        <button id="displayTsuboBtn" onclick="setDisplayValueType('tsubo')" class="px-3 py-1 rounded-md text-xs font-bold transition bg-blue-700 text-white shadow-sm">
                             坪単価
                         </button>
-                        <button id="displayPriceBtn" onclick="setDisplayValueType('price')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+                        <button id="displayPriceBtn" onclick="setDisplayValueType('price')" class="px-3 py-1 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900">
                             70㎡価格
                         </button>
                     </div>
@@ -124,27 +143,35 @@
             </div>
 
             <!-- 背景画像コントロール＆凡例 -->
-            <div class="flex flex-wrap items-center justify-between pt-2 border-t border-slate-800/60 gap-3 text-xs text-slate-400">
-                <div class="flex items-center space-x-3 flex-wrap gap-2">
-                    <span class="font-semibold text-slate-300">背景参照図面:</span>
-                    <label class="bg-indigo-950/80 hover:bg-indigo-900 text-indigo-300 border border-indigo-700/60 px-3 py-1 rounded-lg cursor-pointer transition flex items-center space-x-1.5">
+            <div class="flex flex-wrap items-center justify-between pt-3 border-t border-slate-100 gap-3 text-xs text-slate-600">
+                <div class="flex items-center space-x-2.5 flex-wrap gap-2">
+                    <span class="font-bold text-slate-700 flex items-center space-x-1">
+                        <i class="fa-regular fa-map text-blue-600"></i>
+                        <span>背景図面:</span>
+                    </span>
+                    <label class="bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-lg cursor-pointer font-semibold transition flex items-center space-x-1.5">
                         <i class="fa-solid fa-image"></i>
-                        <span id="bgFileName">路線図画像をアップロード</span>
+                        <span id="bgFileName">背景図面を変更</span>
                         <input type="file" id="bgImageInput" accept="image/*" onchange="handleBgImageUpload(event)" class="hidden">
                     </label>
-                    <button id="removeBgBtn" onclick="removeBackgroundMap()" class="hidden text-rose-400 hover:text-rose-300 transition"><i class="fa-solid fa-trash"></i> 削除</button>
-                    <div id="opacityControl" class="hidden flex items-center space-x-2 bg-slate-900/90 px-3 py-1 rounded-lg border border-slate-800">
-                        <span>透明度: <strong id="opacityVal" class="text-indigo-400 font-mono">1.0</strong></span>
-                        <input type="range" id="bgOpacityRange" min="0.05" max="1" step="0.05" value="1.0" oninput="changeBgOpacity(this.value)" class="w-24 accent-indigo-500 cursor-pointer">
+                    <button id="removeBgBtn" onclick="removeBackgroundMap()" class="hidden text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 rounded-lg font-medium transition">
+                        <i class="fa-solid fa-trash-can mr-1"></i>非表示
+                    </button>
+                    <div id="opacityControl" class="hidden flex items-center space-x-2 bg-slate-50 px-3 py-1 rounded-lg border border-slate-200">
+                        <span class="text-slate-600">透過度: <strong id="opacityVal" class="text-blue-700 font-mono">0.80</strong></span>
+                        <input type="range" id="bgOpacityRange" min="0.05" max="1" step="0.05" value="0.8" oninput="changeBgOpacity(this.value)" class="w-20 sm:w-24 accent-blue-600 cursor-pointer">
                     </div>
                 </div>
 
-                <div class="flex items-center space-x-2 overflow-x-auto" id="toolbarLegendContainer">
-                    <!-- 動的生成 -->
+                <div class="flex items-center space-x-2 flex-wrap gap-1.5">
+                    <div class="flex items-center space-x-1.5 overflow-x-auto" id="toolbarLegendContainer">
+                        <!-- 動的生成 -->
+                    </div>
+                    <button onclick="openLegendModal()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                        <i class="fa-solid fa-sliders text-blue-600"></i>
+                        <span>凡例設定</span>
+                    </button>
                 </div>
-                <button onclick="openLegendModal()" class="px-2.5 py-1 bg-indigo-600/80 hover:bg-indigo-600 text-white rounded-lg text-xs transition flex items-center space-x-1 shadow-sm">
-                    <i class="fa-solid fa-palette"></i><span>価格帯・色設定</span>
-                </button>
             </div>
         </div>
 
@@ -152,19 +179,24 @@
         <div class="flex-grow flex flex-col space-y-4">
 
             <!-- 1. 路線図ビュー -->
-            <div id="mapViewContainer" class="relative bg-white border border-slate-300 rounded-2xl shadow-inner overflow-hidden flex-grow min-h-[620px] flex flex-col">
-                <div class="absolute top-3 left-3 z-20 bg-slate-900/80 backdrop-blur text-slate-200 text-[11px] px-3 py-1.5 rounded-lg border border-slate-700 shadow flex items-center space-x-2">
-                    <i class="fa-solid fa-circle-info text-indigo-400"></i>
-                    <span>マップ内をダブルクリックでその位置に駅を追加できます (ドラッグで移動)</span>
+            <div id="mapViewContainer" class="relative bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex-grow min-h-[640px] flex flex-col">
+                <!-- 操作ガイドバッジ -->
+                <div class="absolute top-3.5 left-3.5 z-20 bg-white/95 backdrop-blur text-slate-700 text-xs px-3.5 py-2 rounded-xl border border-slate-200 shadow-md flex flex-wrap items-center gap-3">
+                    <span class="flex items-center space-x-1.5 font-semibold text-blue-700">
+                        <i class="fa-solid fa-hand-pointer"></i>
+                        <span>駅クリック：利用路線＆最新新築マンション物件表示</span>
+                    </span>
+                    <span class="text-slate-300 hidden sm:inline">|</span>
+                    <span class="text-slate-500 hidden sm:inline">ドラッグで移動 / ダブルクリックで新規駅追加</span>
                 </div>
 
-                <div class="relative flex-grow flex items-center justify-center map-container" id="mapCanvasArea" onmousedown="startPanMap(event)" ondblclick="handleMapDblClick(event)">
+                <div class="relative flex-grow flex items-center justify-center map-container bg-slate-50" id="mapCanvasArea" onmousedown="startPanMap(event)" ondblclick="handleMapDblClick(event)">
                     
                     <!-- ズーム操作用ボタンパネル -->
-                    <div class="absolute top-4 right-4 z-20 flex flex-col space-y-1 bg-white/90 border border-slate-300 p-1.5 rounded-xl shadow-lg backdrop-blur">
-                        <button onclick="zoomMap(1.2)" class="p-2 hover:bg-slate-100 rounded-lg text-slate-700 text-xs" title="拡大"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
-                        <button onclick="resetZoom()" class="p-2 hover:bg-slate-100 rounded-lg text-slate-700 text-xs" title="全体表示リセット"><i class="fa-solid fa-house"></i></button>
-                        <button onclick="zoomMap(1.0)" class="p-2 hover:bg-slate-100 rounded-lg text-slate-700 text-xs" title="縮小"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+                    <div class="absolute top-3.5 right-3.5 z-20 flex flex-col space-y-1 bg-white/95 border border-slate-200 p-1.5 rounded-xl shadow-md backdrop-blur">
+                        <button onclick="zoomMap(1.2)" class="p-2 hover:bg-slate-100 rounded-lg text-slate-700 text-xs transition" title="拡大"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+                        <button onclick="resetZoom()" class="p-2 hover:bg-slate-100 rounded-lg text-slate-700 text-xs transition" title="全体表示リセット"><i class="fa-solid fa-compress"></i></button>
+                        <button onclick="zoomMap(0.8)" class="p-2 hover:bg-slate-100 rounded-lg text-slate-700 text-xs transition" title="縮小"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
                     </div>
 
                     <!-- SVG全体をドラッグ＆ズームスライド移動させるラッパー -->
@@ -172,8 +204,11 @@
                         <svg id="railwayMap" class="w-full h-full relative overflow-visible" viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
                             <defs>
                                 <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" stroke-width="0.5"/>
+                                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#cbd5e1" stroke-width="0.6"/>
                                 </pattern>
+                                <filter id="nodeShadow" x="-20%" y="-20%" width="140%" height="140%">
+                                    <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.22"/>
+                                </filter>
                             </defs>
                             <!-- 背景画像・グリッドレイヤー -->
                             <g id="bgLayer"></g>
@@ -185,73 +220,76 @@
             </div>
 
             <!-- 2. データテーブル一覧ビュー -->
-            <div id="tableViewContainer" class="hidden bg-slate-950 border border-slate-800 rounded-2xl shadow-sm overflow-hidden flex-grow flex flex-col">
-                <div class="p-4 border-b border-slate-800 bg-slate-900/50 flex justify-between items-center">
-                    <h2 class="font-bold text-sm text-white flex items-center space-x-2">
-                        <i class="fa-solid fa-table text-indigo-400"></i>
-                        <span>登録駅データ管理テーブル</span>
+            <div id="tableViewContainer" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex-grow flex flex-col">
+                <div class="p-4 border-b border-slate-200 bg-slate-50/80 flex flex-wrap justify-between items-center gap-2">
+                    <h2 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-table-list text-blue-600"></i>
+                        <span>登録駅データ管理テーブル（全 <span id="tableTotalCount">0</span> 駅）</span>
                     </h2>
-                    <span class="text-xs text-slate-400">各駅の坪単価・想定70㎡価格・座標の調整が可能です (ヘッダーをクリックでソート)</span>
+                    <span class="text-xs text-slate-500">駅名クリックで周辺物件・路線詳細を表示 / ヘッダークリックで並び替え</span>
                 </div>
                 <div class="overflow-x-auto flex-grow">
                     <table class="w-full text-left text-xs">
-                        <thead class="bg-slate-900 text-slate-400 border-b border-slate-800">
+                        <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
                             <tr>
-                                <th onclick="handleSort('name')" class="py-3 px-4 font-semibold cursor-pointer select-none hover:text-white transition">
-                                    駅名 <span id="sortIcon-name" class="ml-1 text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                <th onclick="handleSort('name')" class="py-3 px-4 font-bold cursor-pointer select-none hover:text-blue-700 transition">
+                                    駅名 <span id="sortIcon-name" class="ml-1 text-slate-400"><i class="fa-solid fa-sort"></i></span>
                                 </th>
-                                <th onclick="handleSort('tsubo')" class="py-3 px-4 font-semibold cursor-pointer select-none hover:text-white transition">
-                                    坪単価 (万円) <span id="sortIcon-tsubo" class="ml-1 text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                <th onclick="handleSort('tsubo')" class="py-3 px-4 font-bold cursor-pointer select-none hover:text-blue-700 transition">
+                                    坪単価 (万円) <span id="sortIcon-tsubo" class="ml-1 text-slate-400"><i class="fa-solid fa-sort"></i></span>
                                 </th>
-                                <th onclick="handleSort('price')" class="py-3 px-4 font-semibold cursor-pointer select-none hover:text-white transition">
-                                    70㎡価格 (万円) <span id="sortIcon-price" class="ml-1 text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                <th onclick="handleSort('price')" class="py-3 px-4 font-bold cursor-pointer select-none hover:text-blue-700 transition">
+                                    70㎡価格 (万円) <span id="sortIcon-price" class="ml-1 text-slate-400"><i class="fa-solid fa-sort"></i></span>
                                 </th>
-                                <th onclick="handleSort('range')" class="py-3 px-4 font-semibold cursor-pointer select-none hover:text-white transition">
-                                    価格帯 <span id="sortIcon-range" class="ml-1 text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                <th onclick="handleSort('range')" class="py-3 px-4 font-bold cursor-pointer select-none hover:text-blue-700 transition">
+                                    価格帯 <span id="sortIcon-range" class="ml-1 text-slate-400"><i class="fa-solid fa-sort"></i></span>
                                 </th>
-                                <th onclick="handleSort('line')" class="py-3 px-4 font-semibold cursor-pointer select-none hover:text-white transition">
-                                    所属路線 <span id="sortIcon-line" class="ml-1 text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                <th onclick="handleSort('line')" class="py-3 px-4 font-bold cursor-pointer select-none hover:text-blue-700 transition">
+                                    代表路線 <span id="sortIcon-line" class="ml-1 text-slate-400"><i class="fa-solid fa-sort"></i></span>
                                 </th>
-                                <th onclick="handleSort('x')" class="py-3 px-4 font-semibold cursor-pointer select-none hover:text-white transition">
-                                    座標 (X, Y) <span id="sortIcon-x" class="ml-1 text-slate-600"><i class="fa-solid fa-sort"></i></span>
+                                <th class="py-3 px-4 font-bold">
+                                    JSON読込済 利用可能路線
                                 </th>
-                                <th class="py-3 px-4 font-semibold text-right">操作</th>
+                                <th onclick="handleSort('x')" class="py-3 px-4 font-bold cursor-pointer select-none hover:text-blue-700 transition">
+                                    座標 (X, Y) <span id="sortIcon-x" class="ml-1 text-slate-400"><i class="fa-solid fa-sort"></i></span>
+                                </th>
+                                <th class="py-3 px-4 font-bold text-right">操作</th>
                             </tr>
                         </thead>
-                        <tbody id="tableBody" class="divide-y divide-slate-800/60 text-slate-300"></tbody>
+                        <tbody id="tableBody" class="divide-y divide-slate-100 text-slate-700"></tbody>
                     </table>
                 </div>
             </div>
 
             <!-- 3. 統計グラフ分析ビュー -->
-            <div id="analyticsViewContainer" class="hidden bg-slate-950 border border-slate-800 rounded-2xl shadow-sm p-6 flex-grow flex flex-col space-y-6">
-                <div class="border-b border-slate-800 pb-3 flex flex-wrap justify-between items-center gap-3">
-                    <h2 class="font-bold text-sm text-white flex items-center space-x-2">
-                        <i class="fa-solid fa-chart-pie text-indigo-400"></i>
+            <div id="analyticsViewContainer" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm p-6 flex-grow flex flex-col space-y-6">
+                <div class="border-b border-slate-200 pb-3.5 flex flex-wrap justify-between items-center gap-3">
+                    <h2 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                        <i class="fa-solid fa-chart-column text-blue-600"></i>
                         <span>路線単価＆価格帯分布アナリティクス</span>
                     </h2>
-                    <div class="flex items-center space-x-3">
-                        <span class="text-xs text-slate-400">集計対象:</span>
-                        <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg p-0.5 space-x-0.5">
-                            <button id="analyticsTsuboBtn" onclick="setAnalyticsMetric('tsubo')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm">
+                    <div class="flex items-center space-x-2.5">
+                        <span class="text-xs font-medium text-slate-500">集計指標:</span>
+                        <div class="flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 space-x-0.5">
+                            <button id="analyticsTsuboBtn" onclick="setAnalyticsMetric('tsubo')" class="px-3 py-1 rounded-md text-xs font-bold transition bg-blue-700 text-white shadow-sm">
                                 坪単価
                             </button>
-                            <button id="analyticsPriceBtn" onclick="setAnalyticsMetric('price')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+                            <button id="analyticsPriceBtn" onclick="setAnalyticsMetric('price')" class="px-3 py-1 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900">
                                 70㎡価格
                             </button>
                         </div>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 flex-grow items-center">
-                    <div class="bg-slate-900/60 border border-slate-800/80 p-4 rounded-xl flex flex-col items-center">
-                        <h3 class="text-xs font-semibold text-slate-300 mb-3">価格帯別 駅数シェア割合</h3>
-                        <div class="w-full h-64 relative">
+                    <div class="bg-slate-50 border border-slate-200/80 p-5 rounded-2xl flex flex-col items-center">
+                        <h3 class="text-xs font-bold text-slate-700 mb-4">価格帯別 駅数シェア割合</h3>
+                        <div class="w-full h-72 relative">
                             <canvas id="priceRangeChart"></canvas>
                         </div>
                     </div>
-                    <div class="bg-slate-900/60 border border-slate-800/80 p-4 rounded-xl flex flex-col items-center">
-                        <h3 id="lineAvgChartTitle" class="text-xs font-semibold text-slate-300 mb-3">路線別 平均坪単価比較</h3>
-                        <div class="w-full h-64 relative">
+                    <div class="bg-slate-50 border border-slate-200/80 p-5 rounded-2xl flex flex-col items-center">
+                        <h3 id="lineAvgChartTitle" class="text-xs font-bold text-slate-700 mb-4">路線別 平均坪単価比較</h3>
+                        <div class="w-full h-72 relative">
                             <canvas id="lineAvgChart"></canvas>
                         </div>
                     </div>
@@ -261,59 +299,206 @@
         </div>
     </main>
 
+    <!-- 駅情報・利用路線・最新新築マンション詳細ポップアップモーダル -->
+    <div id="stationInfoModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]">
+            <!-- モーダルヘッダー -->
+            <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 px-5 py-4 flex justify-between items-center text-white">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-white/15 p-2 rounded-xl backdrop-blur-sm">
+                        <i class="fa-solid fa-train-subway text-blue-300 text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h3 id="infoStationName" class="font-extrabold text-lg tracking-wide">駅名</h3>
+                            <span id="infoStationRangeBadge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full text-slate-900 shadow-sm">価格帯</span>
+                        </div>
+                        <p class="text-[11px] text-blue-200 mt-0.5">駅別マーケット指標・利用可能路線・最新分譲マンション概要</p>
+                    </div>
+                </div>
+                <button onclick="closeStationInfoModal()" class="text-slate-300 hover:text-white bg-white/10 hover:bg-white/20 w-8 h-8 rounded-lg flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- モーダルボディ -->
+            <div class="p-5 overflow-y-auto space-y-5 text-xs flex-grow bg-slate-50/50">
+                
+                <!-- 1. 登録相場データサマリー -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                        <span class="text-[11px] font-semibold text-slate-500 block">登録 坪単価</span>
+                        <div class="mt-1 flex items-baseline space-x-1">
+                            <span id="infoStationTsubo" class="text-xl font-extrabold text-blue-700 font-mono">-</span>
+                            <span class="text-xs font-bold text-slate-600">万円 / 坪</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+                        <span class="text-[11px] font-semibold text-slate-500 block">想定 70㎡換算価格</span>
+                        <div class="mt-1 flex items-baseline space-x-1">
+                            <span id="infoStationPrice" class="text-xl font-extrabold text-slate-900 font-mono">-</span>
+                            <span class="text-xs font-bold text-slate-600">万円</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm col-span-2 sm:col-span-1">
+                        <span class="text-[11px] font-semibold text-slate-500 block">マップ設定代表路線</span>
+                        <div class="mt-1.5 flex items-center space-x-1.5">
+                            <span id="infoPrimaryLineDot" class="w-2.5 h-2.5 rounded-full"></span>
+                            <span id="infoPrimaryLine" class="text-sm font-bold text-slate-800">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 利用可能な鉄道路線一覧 -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-800 flex items-center space-x-1.5 text-xs">
+                            <i class="fa-solid fa-code-branch text-blue-600"></i>
+                            <span>利用可能な鉄道路線（乗り入れ路線）</span>
+                        </h4>
+                        <span id="infoLinesSourceBadge" class="text-[10px] px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded font-bold">JSONデータ反映済</span>
+                    </div>
+                    <div id="infoAvailableLinesContainer" class="flex flex-wrap gap-2 pt-1">
+                        <!-- 路線バッジが動的に入ります -->
+                    </div>
+                </div>
+
+                <!-- 3. 駅周辺の最新新築マンション販売中物件概要（Web検索連携） -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                        <h4 class="font-bold text-slate-800 flex items-center space-x-1.5 text-xs">
+                            <i class="fa-solid fa-building-circle-check text-emerald-600"></i>
+                            <span>駅周辺の販売中 新築分譲マンション最新物件概要</span>
+                        </h4>
+                        <div class="flex items-center space-x-2">
+                            <span id="infoMansionSourceBadge" class="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-semibold flex items-center space-x-1">
+                                <i class="fa-brands fa-google"></i>
+                                <span>リアルタイムWeb検索</span>
+                            </span>
+                            <button onclick="refreshStationWebInfo()" id="refreshWebBtn" class="text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded-md text-[11px] font-semibold transition flex items-center space-x-1" title="最新情報を再取得">
+                                <i class="fa-solid fa-arrows-rotate"></i>
+                                <span>再検索</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ローディング表示 -->
+                    <div id="infoMansionLoading" class="py-8 flex flex-col items-center justify-center text-center space-y-3">
+                        <div class="w-10 h-10 rounded-full bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-600 animate-pulse-slow">
+                            <i class="fa-solid fa-magnifying-glass-location text-lg"></i>
+                        </div>
+                        <div>
+                            <p class="font-bold text-slate-700 text-xs">外部Web情報から最新の新築マンション販売概要を取得中...</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">SUUMO・LIFULL HOME'S・公式物件サイト等の公開情報を照合しています</p>
+                        </div>
+                    </div>
+
+                    <!-- APIキー未設定時の案内バナー -->
+                    <div id="infoApiMissingBanner" class="hidden p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 space-y-2.5">
+                        <div class="flex items-start space-x-2.5">
+                            <i class="fa-solid fa-key text-amber-600 mt-0.5 text-sm"></i>
+                            <div class="space-y-1">
+                                <h5 class="font-bold text-xs">外部Web検索用のGemini APIキーが未設定です</h5>
+                                <p class="text-[11px] text-amber-800 leading-relaxed">最新の新築マンション販売概要を自動取得するには、Google AI Studioで取得したAPIキーを設定してください（JSONから読み込んだ鉄道路線は上の欄に表示されています）。</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-1 pl-6">
+                            <button onclick="closeStationInfoModal(); openApiModal();" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center space-x-1.5">
+                                <i class="fa-solid fa-gear"></i>
+                                <span>今すぐAPIキーを設定する</span>
+                            </button>
+                            <a id="infoFallbackGoogleLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-blue-700 border border-amber-300 rounded-lg text-xs font-semibold transition flex items-center space-x-1">
+                                <i class="fa-brands fa-google"></i>
+                                <span>手動でGoogle検索を開く</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- 取得結果コンテナ -->
+                    <div id="infoMansionList" class="space-y-3 hidden">
+                        <!-- 物件カードが動的に入ります -->
+                    </div>
+
+                    <!-- 参照元リンク表示 -->
+                    <div id="infoSourcesContainer" class="hidden pt-2 border-t border-slate-100">
+                        <p class="text-[10px] font-semibold text-slate-400 mb-1.5">情報参照元・関連Webサイト:</p>
+                        <div id="infoSourcesList" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- モーダルフッター -->
+            <div class="bg-white px-5 py-3.5 border-t border-slate-200 flex flex-wrap justify-between items-center gap-2">
+                <button type="button" onclick="switchFromInfoToEdit()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-xl font-bold text-xs transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-pen-to-square text-blue-600"></i>
+                    <span>この駅の単価・路線・座標を編集する</span>
+                </button>
+                <button type="button" onclick="closeStationInfoModal()" class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl font-bold text-xs shadow-sm transition">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- 駅追加・編集モーダル -->
-    <div id="stationModal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col">
-            <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex justify-between items-center">
-                <h3 id="modalTitle" class="font-bold text-sm text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-train text-indigo-400"></i>
+    <div id="stationModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col">
+            <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 id="modalTitle" class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-train text-blue-600"></i>
                     <span>駅データの編集</span>
                 </h3>
-                <button onclick="closeModal()" class="text-slate-400 hover:text-white transition"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 transition"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form id="stationForm" onsubmit="saveStation(event)" class="p-5 space-y-4 text-xs">
                 <input type="hidden" id="editIndex" value="-1">
                 <div>
-                    <label class="block font-semibold text-slate-300 mb-1">駅名</label>
-                    <input type="text" id="stationName" required class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white">
+                    <label class="block font-bold text-slate-700 mb-1">駅名</label>
+                    <input type="text" id="stationName" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-300 mb-1">坪単価 (万円)</label>
-                        <input type="number" id="stationTsubo" required oninput="autoCalculatePrice(this.value)" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white">
+                        <label class="block font-bold text-slate-700 mb-1">坪単価 (万円)</label>
+                        <input type="number" id="stationTsubo" required oninput="autoCalculatePrice(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-mono focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-300 mb-1">70㎡価格 (自動算出)</label>
-                        <input type="number" id="stationPrice" required class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold text-slate-300 mb-1">価格帯区分</label>
-                        <select id="stationRange" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"></select>
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-slate-300 mb-1">所属路線</label>
-                        <select id="stationLine" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white"></select>
+                        <label class="block font-bold text-slate-700 mb-1">70㎡価格 (自動算出)</label>
+                        <input type="number" id="stationPrice" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-mono focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block font-semibold text-slate-300 mb-1">路線図 X 座標</label>
-                        <input type="number" id="stationX" value="600" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white">
+                        <label class="block font-bold text-slate-700 mb-1">価格帯区分</label>
+                        <select id="stationRange" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-300 mb-1">路線図 Y 座標</label>
-                        <input type="number" id="stationY" value="400" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-white">
+                        <label class="block font-bold text-slate-700 mb-1">代表所属路線</label>
+                        <select id="stationLine" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
                     </div>
                 </div>
-                <div class="pt-4 flex justify-between items-center border-t border-slate-800">
-                    <button type="button" id="modalDeleteBtn" onclick="deleteStationFromModal()" class="hidden px-3 py-2 bg-rose-950/80 hover:bg-rose-900 text-rose-300 rounded-lg font-medium transition flex items-center space-x-1.5">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">利用可能な全鉄道路線（カンマ区切りで編集可）</label>
+                    <input type="text" id="stationAvailableLinesInput" placeholder="例: JR中央線, 京王井の頭線" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">路線図 X 座標</label>
+                        <input type="number" id="stationX" value="600" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-mono focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">路線図 Y 座標</label>
+                        <input type="number" id="stationY" value="400" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-mono focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="pt-4 flex justify-between items-center border-t border-slate-200">
+                    <button type="button" id="modalDeleteBtn" onclick="confirmDeleteStationFromModal()" class="hidden px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg font-bold transition flex items-center space-x-1.5">
                         <i class="fa-solid fa-trash"></i><span>削除</span>
                     </button>
                     <div class="flex space-x-2 ml-auto">
-                        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-medium transition">キャンセル</button>
-                        <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium shadow transition">保存する</button>
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold transition">キャンセル</button>
+                        <button type="submit" class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg font-bold shadow-sm transition">保存する</button>
                     </div>
                 </div>
             </form>
@@ -321,75 +506,143 @@
     </div>
 
     <!-- 路線管理モーダル -->
-    <div id="lineModal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[85vh]">
-            <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex justify-between items-center">
-                <h3 class="font-bold text-sm text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-route text-indigo-400"></i>
+    <div id="lineModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-route text-blue-600"></i>
                     <span>鉄道路線管理 (追加・色変更・削除)</span>
                 </h3>
-                <button onclick="closeLineModal()" class="text-slate-400 hover:text-white transition"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="closeLineModal()" class="text-slate-400 hover:text-slate-700 transition"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-5 overflow-y-auto space-y-4 text-xs flex-grow">
-                <form id="lineAddForm" onsubmit="addLine(event)" class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-3">
-                    <h4 class="font-semibold text-slate-200">新規路線を追加</h4>
+                <form id="lineAddForm" onsubmit="addLine(event)" class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+                    <h4 class="font-bold text-slate-700">新規路線を追加</h4>
                     <div class="grid grid-cols-3 gap-2">
                         <div>
-                            <label class="block text-slate-400 mb-1">路線名</label>
-                            <input type="text" id="newLineName" required placeholder="例: 銀座線" class="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white">
+                            <label class="block text-slate-500 font-medium mb-1">路線名</label>
+                            <input type="text" id="newLineName" required placeholder="例: 銀座線" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-900">
                         </div>
                         <div>
-                            <label class="block text-slate-400 mb-1">カラーコード</label>
+                            <label class="block text-slate-500 font-medium mb-1">カラーコード</label>
                             <div class="flex items-center space-x-2">
                                 <input type="color" id="newLineColor" value="#f97316" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer">
-                                <input type="text" id="newLineColorText" value="#f97316" class="w-full px-2 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono text-xs">
+                                <input type="text" id="newLineColorText" value="#f97316" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-900 font-mono text-xs">
                             </div>
                         </div>
                         <div class="flex items-end">
-                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-1.5 rounded-lg font-medium shadow transition">追加</button>
+                            <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white py-1.5 rounded-lg font-bold shadow-sm transition">追加</button>
                         </div>
                     </div>
                 </form>
 
                 <div class="space-y-2">
-                    <h4 class="font-semibold text-slate-300">登録済み路線一覧</h4>
+                    <h4 class="font-bold text-slate-700">登録済み路線一覧</h4>
                     <div id="lineListContainer" class="space-y-2"></div>
                 </div>
             </div>
-            <div class="bg-slate-950 px-5 py-3 border-t border-slate-800 flex justify-end">
-                <button onclick="closeLineModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg font-medium transition">閉じる</button>
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end">
+                <button onclick="closeLineModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg font-semibold transition">閉じる</button>
             </div>
         </div>
     </div>
 
     <!-- 凡例カラー設定モーダル -->
-    <div id="legendModal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col">
-            <div class="bg-slate-950 px-5 py-4 border-b border-slate-800 flex justify-between items-center">
-                <h3 class="font-bold text-sm text-white flex items-center space-x-2">
-                    <i class="fa-solid fa-palette text-indigo-400"></i>
+    <div id="legendModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col">
+            <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-palette text-blue-600"></i>
                     <span>価格帯区分およびヒートマップカラー設定</span>
                 </h3>
-                <button onclick="closeLegendModal()" class="text-slate-400 hover:text-white transition"><i class="fa-solid fa-xmark"></i></button>
+                <button onclick="closeLegendModal()" class="text-slate-400 hover:text-slate-700 transition"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-5 space-y-3 text-xs overflow-y-auto max-h-[60vh]">
-                <div class="flex justify-between items-center mb-2">
-                    <p class="text-slate-400">価格帯の名称変更、追加、削除、およびヒートマップカラーの変更が可能です。</p>
-                    <button onclick="addPriceRangeConfig()" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium transition flex items-center space-x-1 flex-shrink-0">
+                <div class="flex justify-between items-center mb-2 gap-2">
+                    <p class="text-slate-500">価格帯の名称変更、追加、削除、およびヒートマップカラーの変更が可能です。</p>
+                    <button onclick="addPriceRangeConfig()" class="px-2.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded-lg font-semibold transition flex items-center space-x-1 flex-shrink-0">
                         <i class="fa-solid fa-plus"></i><span>新規追加</span>
                     </button>
                 </div>
                 <div id="legendColorList" class="space-y-2.5"></div>
             </div>
-            <div class="bg-slate-950 px-5 py-3 border-t border-slate-800 flex justify-between items-center">
-                <button onclick="resetLegendColors()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition">デフォルトに戻す</button>
-                <button onclick="closeLegendModal()" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-medium transition">完了</button>
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-between items-center">
+                <button onclick="resetLegendColors()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-lg transition">デフォルトに戻す</button>
+                <button onclick="closeLegendModal()" class="px-4 py-1.5 bg-blue-700 hover:bg-blue-800 text-white rounded-lg font-bold transition">完了</button>
             </div>
         </div>
     </div>
 
+    <!-- カスタム確認ダイアログモーダル -->
+    <div id="customConfirmModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden p-5 space-y-4">
+            <div class="flex items-start space-x-3">
+                <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm text-slate-900" id="confirmModalTitle">確認</h4>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed" id="confirmModalMessage">この操作を実行してもよろしいですか？</p>
+                </div>
+            </div>
+            <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+                <button type="button" onclick="closeCustomConfirm()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition">キャンセル</button>
+                <button type="button" id="confirmModalOkBtn" class="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shadow-sm transition">実行する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gemini API設定モーダル -->
+    <div id="apiModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-md w-full overflow-hidden flex flex-col">
+            <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-bold text-sm text-slate-800 flex items-center space-x-2">
+                    <i class="fa-solid fa-key text-amber-600"></i>
+                    <span>外部Web情報連携（Gemini APIキー設定）</span>
+                </h3>
+                <button onclick="closeApiModal()" class="text-slate-400 hover:text-slate-700 transition"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveApiKey(event)" class="p-5 space-y-4 text-xs">
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-blue-900 space-y-1.5 leading-relaxed">
+                    <p class="font-bold flex items-center space-x-1.5">
+                        <i class="fa-solid fa-circle-info text-blue-600"></i>
+                        <span>APIキーの取得方法（無料枠利用可能）</span>
+                    </p>
+                    <p class="text-[11px] text-blue-800">
+                        1. <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="underline font-bold hover:text-blue-600">Google AI Studio <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a> にアクセスし「Create API key」をクリック。<br>
+                        2. 発行された <code class="bg-white px-1 py-0.5 rounded border border-blue-200 font-mono">AIzaSy...</code> の文字列を以下に貼り付けて保存してください。
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1.5">Gemini API キー</label>
+                    <div class="relative">
+                        <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="w-full pl-3 pr-10 py-2.5 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-mono focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-slate-600" title="表示/非表示切替">
+                            <i id="apiKeyEyeIcon" class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1.5 flex items-center space-x-1">
+                        <i class="fa-solid fa-shield-halved text-emerald-600"></i>
+                        <span>キーはお使いのブラウザ（localStorage）にのみ保存され、外部サーバーへ送信・公開されることはありません。</span>
+                    </p>
+                </div>
+
+                <div class="pt-3 flex justify-between items-center border-t border-slate-200">
+                    <button type="button" onclick="clearApiKey()" class="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg font-bold transition">
+                        キーを削除
+                    </button>
+                    <div class="flex space-x-2">
+                        <button type="button" onclick="closeApiModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold transition">キャンセル</button>
+                        <button type="submit" class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-lg font-bold shadow-sm transition">保存する</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- フッター -->
-    <footer class="bg-slate-950 border-t border-slate-800 py-3 text-center text-xs text-slate-500">
+    <footer class="bg-white border-t border-slate-200 py-3 text-center text-xs text-slate-500">
         &copy; 2026 首都圏鉄道路線図ヒートマップエディター / SHUICHI HIRAI All Rights Reserved.
     </footer>
 
@@ -416,7 +669,7 @@
         let priceRangesConfig = JSON.parse(JSON.stringify(defaultPriceRanges));
 
         let bgImageUrl = "https://vladesite.github.io/market/Tokyo_Free.jpg";
-        let bgOpacity = 1.0;
+        let bgOpacity = 0.8;
         let lineChartInstance = null;
         let priceChartInstance = null;
         let currentScale = 1;
@@ -429,6 +682,10 @@
         // ソート状態の管理変数
         let sortKey = 'name';
         let sortOrder = 'asc';
+
+        // 現在ポップアップで開いている駅のインデックスとキャッシュ
+        let currentInfoStationIndex = -1;
+        const stationWebCache = {};
 
         let stationsData = [
             { name: "八王子", tsubo: 400, price: 8400, range: "400万台", line: "中央線", x: 170, y: 395 },
@@ -446,8 +703,26 @@
             { name: "池袋", tsubo: 1100, price: 23500, range: "1000万以上", line: "山手線", x: 535, y: 285 }
         ];
 
+        // 主要駅の乗り入れ路線フォールバック辞書
+        const knownStationLines = {
+            "八王子": ["JR中央線（快速）", "JR横浜線", "JR八高線", "京王線（京王八王子駅）"],
+            "立川": ["JR中央線（快速）", "JR青梅線", "JR南武線", "多摩都市モノレール線（立川北・立川南）"],
+            "吉祥寺": ["JR中央線（快速）", "JR総武線（各駅停車）", "京王井の頭線"],
+            "中野": ["JR中央線（快速）", "JR総武線（各駅停車）", "東京メトロ東西線"],
+            "新宿": ["JR山手線", "JR中央線", "JR総武線", "JR埼京線", "JR湘南新宿ライン", "小田急小田原線", "京王線", "京王新線", "東京メトロ丸ノ内線", "都営新宿線", "都営大江戸線", "西武新宿線（西武新宿駅）"],
+            "東京": ["JR山手線", "JR中央線", "JR東海道線", "JR京浜東北線", "JR総武線快速", "JR横須賀線", "JR京葉線", "東京メトロ丸ノ内線", "東海道・東北・上越・北陸新幹線"],
+            "府中": ["京王線"],
+            "明大前": ["京王線", "京王井の頭線"],
+            "渋谷": ["JR山手線", "JR埼京線", "JR湘南新宿ライン", "東急東横線", "東急田園都市線", "京王井の頭線", "東京メトロ銀座線", "東京メトロ半蔵門線", "東京メトロ副都心線"],
+            "高田馬場": ["JR山手線", "西武新宿線", "東京メトロ東西線"],
+            "石神井公園": ["西武池袋線"],
+            "練馬": ["西武池袋線", "西武有楽町線", "西武豊島線", "都営大江戸線"],
+            "池袋": ["JR山手線", "JR埼京線", "JR湘南新宿ライン", "東武東上線", "西武池袋線", "東京メトロ丸ノ内線", "東京メトロ有楽町線", "東京メトロ副都心線"]
+        };
+
         window.addEventListener('DOMContentLoaded', async () => {
             await loadData();
+            updateApiButtonStatus();
             updateLineSelects();
             updateRangeSelects();
             renderToolbarLegend();
@@ -466,13 +741,172 @@
             }
         });
 
-        // 出力日時からヘッダーの「社内資料 ○○年○月」を更新する関数
+        // カスタム確認モーダルヘルパー
+        function showCustomConfirm(title, message, onConfirmCallback) {
+            const modal = document.getElementById('customConfirmModal');
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+            const okBtn = document.getElementById('confirmModalOkBtn');
+            
+            const newOkBtn = okBtn.cloneNode(true);
+            okBtn.parentNode.replaceChild(newOkBtn, okBtn);
+            
+            newOkBtn.addEventListener('click', () => {
+                closeCustomConfirm();
+                onConfirmCallback();
+            });
+            modal.classList.remove('hidden');
+        }
+
+        function closeCustomConfirm() {
+            document.getElementById('customConfirmModal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // ★ JSONデータの正規化（追加した鉄道路線情報・新築物件情報を確実に抽出・統合）
+        // ==========================================
+        function normalizeStationsData(rawStations) {
+            if (!Array.isArray(rawStations)) return [];
+            return rawStations.map(st => {
+                // JSON内の様々なキー表記（availableLines, available_lines, allLines, lines 等）に対応
+                let extractedLines = [];
+                const candidateArrays = [
+                    st.availableLines,
+                    st.available_lines,
+                    st.allLines,
+                    st.all_lines,
+                    st.lines,
+                    st.railways
+                ];
+
+                for (const arr of candidateArrays) {
+                    if (Array.isArray(arr)) {
+                        extractedLines = extractedLines.concat(
+                            arr.map(item => typeof item === 'string' ? item : (item?.name || '')).filter(Boolean)
+                        );
+                    } else if (typeof arr === 'string' && arr.trim() !== '') {
+                        extractedLines = extractedLines.concat(
+                            arr.split(/[,、・\/]/).map(s => s.trim()).filter(Boolean)
+                        );
+                    }
+                }
+
+                // 代表路線・既知辞書と統合
+                const mergedSet = new Set([
+                    ...(st.line ? [st.line] : []),
+                    ...extractedLines,
+                    ...(knownStationLines[st.name] || [])
+                ]);
+
+                const mergedArray = Array.from(mergedSet);
+
+                // メモリ上の辞書にも同期
+                if (st.name && mergedArray.length > 0) {
+                    knownStationLines[st.name] = mergedArray;
+                }
+
+                return {
+                    ...st,
+                    name: String(st.name || '').trim(),
+                    tsubo: Number(st.tsubo || 0),
+                    price: Number(st.price || 0),
+                    range: String(st.range || (priceRangesConfig[0]?.name || '400万台')),
+                    line: String(st.line || 'その他'),
+                    x: Number(st.x ?? 600),
+                    y: Number(st.y ?? 400),
+                    availableLines: mergedArray,
+                    mansions: Array.isArray(st.mansions) ? st.mansions : [],
+                    mansionSources: Array.isArray(st.mansionSources) ? st.mansionSources : [],
+                    mansionUpdatedAt: st.mansionUpdatedAt || null
+                };
+            });
+        }
+
+        // ==========================================
+        // ★ APIキー管理機能（localStorage保存）
+        // ==========================================
+        const API_KEY_STORAGE_NAME = 'capital_gemini_api_key_2026';
+
+        function getSavedApiKey() {
+            return localStorage.getItem(API_KEY_STORAGE_NAME) || "";
+        }
+
+        function updateApiButtonStatus() {
+            const btn = document.getElementById('headerApiBtn');
+            const btnText = document.getElementById('headerApiBtnText');
+            if (!btn || !btnText) return;
+
+            const savedKey = getSavedApiKey();
+            if (savedKey) {
+                btn.className = "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 shadow-sm";
+                btn.querySelector('i').className = "fa-solid fa-circle-check text-emerald-600";
+                btnText.textContent = "API連携済";
+            } else {
+                btn.className = "bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 px-3 py-2 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 shadow-sm";
+                btn.querySelector('i').className = "fa-solid fa-key text-amber-600";
+                btnText.textContent = "API設定";
+            }
+        }
+
+        function openApiModal() {
+            const modal = document.getElementById('apiModal');
+            const input = document.getElementById('geminiApiKeyInput');
+            if (modal && input) {
+                input.value = getSavedApiKey();
+                input.type = 'password';
+                document.getElementById('apiKeyEyeIcon').className = 'fa-solid fa-eye';
+                modal.classList.remove('hidden');
+            }
+        }
+
+        function closeApiModal() {
+            const modal = document.getElementById('apiModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('geminiApiKeyInput');
+            const icon = document.getElementById('apiKeyEyeIcon');
+            if (!input || !icon) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        function saveApiKey(event) {
+            event.preventDefault();
+            const input = document.getElementById('geminiApiKeyInput');
+            if (!input) return;
+            const keyVal = input.value.trim();
+
+            if (!keyVal) {
+                showToast("APIキーを入力してください", "error");
+                return;
+            }
+            localStorage.setItem(API_KEY_STORAGE_NAME, keyVal);
+            updateApiButtonStatus();
+            closeApiModal();
+            showToast("Gemini APIキーをブラウザに保存しました");
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem(API_KEY_STORAGE_NAME);
+            const input = document.getElementById('geminiApiKeyInput');
+            if (input) input.value = "";
+            updateApiButtonStatus();
+            closeApiModal();
+            showToast("保存されていたAPIキーを削除しました");
+        }
+
         function updateHeaderDate(exportDateStr) {
             if (!exportDateStr) return;
             const elem = document.getElementById('docDateDisplay');
             if (!elem) return;
 
-            // "2026年10月25日..." や "2026/10/25..." から年と月を取得する
             let year = "", month = "";
             const matchJP = exportDateStr.match(/(\d{4})年\s*(\d{1,2})月/);
             const matchSlash = exportDateStr.match(/(\d{4})\/(\d{1,2})/);
@@ -503,38 +937,19 @@
                 if (elem) elem.textContent = savedDateDisplay;
             }
 
-            if (savedStations) { try { stationsData = JSON.parse(savedStations); } catch(e) {} }
             if (savedLines) { try { linesData = JSON.parse(savedLines); } catch(e) {} }
             if (savedRangesConfig) { try { priceRangesConfig = JSON.parse(savedRangesConfig); } catch(e) {} }
-
-            // 保存データがない場合、指定されたWeb上のJSONファイルから初期データを取得する
-            if (!savedStations || !savedLines || !savedRangesConfig) {
+            if (savedStations) {
                 try {
-                    const response = await fetch('https://vladesite.github.io/market/heatmap_new.json');
-                    if (response.ok) {
-                        const remoteData = await response.json();
-                        
-                        if (remoteData.exportDate) {
-                            updateHeaderDate(remoteData.exportDate);
-                        }
+                    stationsData = normalizeStationsData(JSON.parse(savedStations));
+                } catch(e) {}
+            } else {
+                stationsData = normalizeStationsData(stationsData);
+            }
 
-                        if (!savedStations) {
-                            if (remoteData.stations && Array.isArray(remoteData.stations)) {
-                                stationsData = remoteData.stations;
-                            } else if (Array.isArray(remoteData)) {
-                                stationsData = remoteData;
-                            }
-                        }
-                        if (!savedLines && remoteData.lines && Array.isArray(remoteData.lines)) {
-                            linesData = remoteData.lines;
-                        }
-                        if (!savedRangesConfig && remoteData.priceRanges && Array.isArray(remoteData.priceRanges)) {
-                            priceRangesConfig = remoteData.priceRanges;
-                        }
-                    }
-                } catch (err) {
-                    console.log("外部JSONファイルの読み込みに失敗したため、デフォルトの初期データを使用します。", err);
-                }
+            // 初回起動時（保存データがない場合）に外部JSONから取得
+            if (!savedStations || !savedLines || !savedRangesConfig) {
+                await fetchRemoteJSONData(false);
             }
 
             if (savedBg) {
@@ -553,6 +968,75 @@
             }
         }
 
+        // ★外部JSON（heatmap_new.json）の取得・マージ共通処理（キャッシュバスター付き）
+        async function fetchRemoteJSONData(forceOverwrite = false) {
+            try {
+                const url = `https://vladesite.github.io/market/heatmap_new.json?t=${Date.now()}`;
+                const response = await fetch(url, { cache: 'no-store' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                const remoteData = await response.json();
+                applyParsedJSONData(remoteData);
+                if (forceOverwrite) {
+                    saveData();
+                    Object.keys(stationWebCache).forEach(k => delete stationWebCache[k]);
+                    renderApp();
+                    showToast(`Web上の最新JSON（全 ${stationsData.length} 駅・路線・物件情報）を同期しました`);
+                }
+                return true;
+            } catch (err) {
+                console.log("外部JSONファイルの読み込みに失敗しました:", err);
+                if (forceOverwrite) {
+                    showToast("外部JSONの取得に失敗しました。ネットワーク環境またはURLを確認してください。", "error");
+                }
+                return false;
+            }
+        }
+
+        function reloadRemoteJSON() {
+            showCustomConfirm(
+                'Web上の最新JSONを再同期',
+                'サーバー（heatmap_new.json）から最新の駅データ・追加された鉄道路線情報・新築物件概要を再読み込みして上書きしますか？',
+                async () => {
+                    await fetchRemoteJSONData(true);
+                }
+            );
+        }
+
+        // ★外部JSON・ローカルファイル読込時の共通パース＆適用処理
+        function applyParsedJSONData(parsed) {
+            if (!parsed || typeof parsed !== 'object') return false;
+
+            if (parsed.exportDate) {
+                updateHeaderDate(parsed.exportDate);
+            }
+            if (parsed.lines && Array.isArray(parsed.lines)) {
+                linesData = parsed.lines;
+            }
+            if (parsed.priceRanges && Array.isArray(parsed.priceRanges)) {
+                priceRangesConfig = parsed.priceRanges;
+            }
+
+            let rawStationList = null;
+            if (parsed.stations && Array.isArray(parsed.stations)) {
+                rawStationList = parsed.stations;
+            } else if (Array.isArray(parsed)) {
+                rawStationList = parsed;
+            }
+
+            if (rawStationList) {
+                stationsData = normalizeStationsData(rawStationList);
+                
+                stationsData.forEach(st => {
+                    if (st.line && !linesData.some(l => l.name === st.line)) {
+                        linesData.push({ id: 'line_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: st.line, color: '#2563eb' });
+                    }
+                });
+                return true;
+            }
+            return false;
+        }
+
         function saveData() {
             localStorage.setItem('capital_stations_2026_pro', JSON.stringify(stationsData));
             localStorage.setItem('capital_lines_2026_pro', JSON.stringify(linesData));
@@ -562,15 +1046,19 @@
             }
         }
 
-        function resetData() {
-            if (confirm('路線・駅データおよび価格帯・色設定を初期状態にリセットしますか？')) {
-                localStorage.removeItem('capital_stations_2026_pro');
-                localStorage.removeItem('capital_lines_2026_pro');
-                localStorage.removeItem('capital_price_ranges_config_2026_pro');
-                localStorage.removeItem('capital_bg_image_2026_pro');
-                localStorage.removeItem('capital_export_date_display_2026');
-                location.reload();
-            }
+        function confirmResetData() {
+            showCustomConfirm(
+                '初期データにリセット',
+                'ブラウザ内のキャッシュを削除し、初期状態（またはサーバーの最新JSON）にリセットしますか？',
+                () => {
+                    localStorage.removeItem('capital_stations_2026_pro');
+                    localStorage.removeItem('capital_lines_2026_pro');
+                    localStorage.removeItem('capital_price_ranges_config_2026_pro');
+                    localStorage.removeItem('capital_bg_image_2026_pro');
+                    localStorage.removeItem('capital_export_date_display_2026');
+                    location.reload();
+                }
+            );
         }
 
         function handleBgImageUpload(event) {
@@ -596,7 +1084,7 @@
             document.getElementById('opacityControl').classList.add('hidden');
             document.getElementById('bgFileName').textContent = "路線図画像をアップロード";
             renderMap();
-            showToast("背景画像を削除しました");
+            showToast("背景画像を非表示にしました");
         }
 
         function changeBgOpacity(val) {
@@ -667,10 +1155,10 @@
         function renderToolbarLegend() {
             const container = document.getElementById('toolbarLegendContainer');
             if (!container) return;
-            container.innerHTML = '<span class="font-semibold text-slate-300 mr-1">凡例:</span>';
+            container.innerHTML = '<span class="font-bold text-slate-700 mr-1">価格帯凡例:</span>';
             priceRangesConfig.forEach(r => {
                 const span = document.createElement('span');
-                span.className = "px-2.5 py-1 rounded-lg font-bold transition shadow-sm text-slate-900";
+                span.className = "px-2.5 py-1 rounded-md font-bold transition shadow-sm text-slate-900 border border-slate-900/15 whitespace-nowrap";
                 span.style.backgroundColor = r.color;
                 span.textContent = r.name;
                 container.appendChild(span);
@@ -680,13 +1168,13 @@
         function switchTab(tabId) {
             currentTab = tabId;
             document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('border-indigo-500', 'text-indigo-400');
-                btn.classList.add('border-transparent', 'text-slate-400');
+                btn.classList.remove('bg-white', 'text-blue-700', 'shadow-sm', 'font-bold');
+                btn.classList.add('text-slate-600', 'font-semibold');
             });
             const activeBtn = document.getElementById(`tab-${tabId}`);
             if (activeBtn) {
-                activeBtn.classList.remove('border-transparent', 'text-slate-400');
-                activeBtn.classList.add('border-indigo-500', 'text-indigo-400');
+                activeBtn.classList.remove('text-slate-600', 'font-semibold');
+                activeBtn.classList.add('bg-white', 'text-blue-700', 'shadow-sm', 'font-bold');
             }
 
             document.getElementById('mapViewContainer').classList.add('hidden');
@@ -720,7 +1208,7 @@
 
         function getLineColor(lineName) {
             const found = linesData.find(l => l.name === lineName);
-            return found ? found.color : '#6366f1';
+            return found ? found.color : '#2563eb';
         }
 
         function getHexColor(range) {
@@ -748,6 +1236,391 @@
             }
         }
 
+        // ==========================================
+        // ★ 駅クリック時の詳細ポップアップ＆外部WEB検索機能
+        // ==========================================
+        async function openStationInfoModal(index, forceRefresh = false) {
+            const st = stationsData[index];
+            if (!st) return;
+            currentInfoStationIndex = index;
+
+            const modal = document.getElementById('stationInfoModal');
+            document.getElementById('infoStationName').textContent = `${st.name}駅`;
+            
+            const rangeBadge = document.getElementById('infoStationRangeBadge');
+            rangeBadge.textContent = st.range;
+            rangeBadge.style.backgroundColor = getHexColor(st.range);
+
+            document.getElementById('infoStationTsubo').textContent = Number(st.tsubo).toLocaleString();
+            document.getElementById('infoStationPrice').textContent = Number(st.price).toLocaleString();
+            document.getElementById('infoPrimaryLine').textContent = st.line;
+            document.getElementById('infoPrimaryLineDot').style.backgroundColor = getLineColor(st.line);
+
+            // JSONから読み込まれた availableLines を確実に統合して即座に表示
+            const initialLines = new Set([st.line]);
+            if (Array.isArray(st.availableLines)) {
+                st.availableLines.forEach(l => initialLines.add(l));
+            }
+            if (knownStationLines[st.name]) {
+                knownStationLines[st.name].forEach(l => initialLines.add(l));
+            }
+            const linesArray = Array.from(initialLines);
+            renderAvailableLinesBadges(linesArray);
+
+            const sourceBadge = document.getElementById('infoLinesSourceBadge');
+            if (sourceBadge) {
+                sourceBadge.textContent = linesArray.length > 1 ? `全 ${linesArray.length} 路線（JSON/保存データ反映済）` : '代表路線登録済';
+            }
+
+            modal.classList.remove('hidden');
+
+            // 1. セッション内キャッシュ確認 -> 2. JSON/localStorageに保存済みの物件概要確認 -> 3. Webから新規取得
+            const cacheKey = st.name;
+            if (!forceRefresh && stationWebCache[cacheKey]) {
+                renderStationWebData(stationWebCache[cacheKey], 'メモリキャッシュ表示');
+            } else if (!forceRefresh && Array.isArray(st.mansions) && st.mansions.length > 0) {
+                const savedWebData = {
+                    availableLines: linesArray,
+                    mansions: st.mansions,
+                    sources: Array.isArray(st.mansionSources) ? st.mansionSources : [],
+                    updatedAt: st.mansionUpdatedAt
+                };
+                stationWebCache[cacheKey] = savedWebData;
+                renderStationWebData(savedWebData, st.mansionUpdatedAt ? `JSON保存済 (${st.mansionUpdatedAt})` : 'JSON保存データ');
+            } else {
+                await fetchStationMarketAndLinesFromWeb(st.name, st.line, linesArray);
+            }
+        }
+
+        function closeStationInfoModal() {
+            document.getElementById('stationInfoModal').classList.add('hidden');
+        }
+
+        function switchFromInfoToEdit() {
+            closeStationInfoModal();
+            if (currentInfoStationIndex >= 0) {
+                openEditModal(currentInfoStationIndex);
+            }
+        }
+
+        function refreshStationWebInfo() {
+            if (currentInfoStationIndex >= 0) {
+                openStationInfoModal(currentInfoStationIndex, true);
+            }
+        }
+
+        function renderAvailableLinesBadges(linesArray) {
+            const container = document.getElementById('infoAvailableLinesContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            linesArray.forEach(lineName => {
+                let badgeColor = '#334155';
+                let bgTint = '#f8fafc';
+                let borderTint = '#cbd5e1';
+
+                if (lineName.includes('中央')) { badgeColor = '#ea580c'; bgTint = '#fff7ed'; borderTint = '#fed7aa'; }
+                else if (lineName.includes('山手')) { badgeColor = '#16a34a'; bgTint = '#f0fdf4'; borderTint = '#bbf7d0'; }
+                else if (lineName.includes('京王')) { badgeColor = '#be185d'; bgTint = '#fdf2f8'; borderTint = '#fbcfe8'; }
+                else if (lineName.includes('西武')) { badgeColor = '#0284c7'; bgTint = '#f0f9ff'; borderTint = '#bae6fd'; }
+                else if (lineName.includes('東急')) { badgeColor = '#dc2626'; bgTint = '#fef2f2'; borderTint = '#fecaca'; }
+                else if (lineName.includes('小田急')) { badgeColor = '#2563eb'; bgTint = '#eff6ff'; borderTint = '#bfdbfe'; }
+                else if (lineName.includes('東武')) { badgeColor = '#0369a1'; bgTint = '#f0f9ff'; borderTint = '#bae6fd'; }
+                else if (lineName.includes('京急')) { badgeColor = '#e11d48'; bgTint = '#fff1f2'; borderTint = '#fecdd3'; }
+                else if (lineName.includes('京成')) { badgeColor = '#1d4ed8'; bgTint = '#eff6ff'; borderTint = '#bfdbfe'; }
+                else if (lineName.includes('つくば')) { badgeColor = '#4338ca'; bgTint = '#eef2ff'; borderTint = '#c7d2fe'; }
+                else if (lineName.includes('メトロ') || lineName.includes('東西') || lineName.includes('丸ノ内') || lineName.includes('副都心') || lineName.includes('銀座') || lineName.includes('半蔵門') || lineName.includes('有楽町') || lineName.includes('千代田') || lineName.includes('日比谷') || lineName.includes('南北')) {
+                    badgeColor = '#0d9488'; bgTint = '#f0fdfa'; borderTint = '#99f6e4';
+                } else if (lineName.includes('都営') || lineName.includes('大江戸') || lineName.includes('新宿線') || lineName.includes('三田') || lineName.includes('浅草')) {
+                    badgeColor = '#7c3aed'; bgTint = '#f5f3ff'; borderTint = '#ddd6fe';
+                }
+
+                const badge = document.createElement('span');
+                badge.className = "inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border shadow-2xs";
+                badge.style.backgroundColor = bgTint;
+                badge.style.borderColor = borderTint;
+                badge.style.color = '#1e293b';
+                badge.innerHTML = `
+                    <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${badgeColor}"></span>
+                    <span>${escapeHTML(lineName)}</span>
+                `;
+                container.appendChild(badge);
+            });
+        }
+
+        async function fetchWithBackoff(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                    if (response.status !== 429 && response.status < 500) {
+                        return response;
+                    }
+                } catch (e) {
+                    if (i === maxRetries - 1) throw e;
+                }
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+            throw new Error('APIリクエストがタイムアウトしました');
+        }
+
+        async function fetchStationMarketAndLinesFromWeb(stationName, primaryLine, existingLines = []) {
+            const loadingEl = document.getElementById('infoMansionLoading');
+            const bannerEl = document.getElementById('infoApiMissingBanner');
+            const listEl = document.getElementById('infoMansionList');
+            const sourcesContainer = document.getElementById('infoSourcesContainer');
+            const refreshBtn = document.getElementById('refreshWebBtn');
+
+            loadingEl.classList.add('hidden');
+            bannerEl.classList.add('hidden');
+            listEl.classList.add('hidden');
+            sourcesContainer.classList.add('hidden');
+
+            const apiKey = getSavedApiKey();
+
+            const isCanvasPreview = window.location.hostname === '' || window.location.hostname.includes('googleusercontent') || window.location.hostname.includes('webcontainer');
+            if (!apiKey && !isCanvasPreview) {
+                const fallbackLink = document.getElementById('infoFallbackGoogleLink');
+                if (fallbackLink) {
+                    fallbackLink.href = `https://www.google.com/search?q=${encodeURIComponent(stationName + '駅 新築マンション 販売中 物件概要')}`;
+                }
+                bannerEl.classList.remove('hidden');
+                return;
+            }
+
+            loadingEl.classList.remove('hidden');
+            if (refreshBtn) refreshBtn.disabled = true;
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `あなたは日本の大手不動産会社（デベロッパー・販売代理）の優秀なマーケットリサーチャーです。
+Google検索を使用して、指定された駅の利用可能な鉄道路線と、その駅周辺で現在販売中（第1期・第2期・先着順など販売予定含む）の最新の新築分譲マンションの物件概要を調査し、指定されたJSONフォーマットのみで出力してください。
+実在する最新の物件情報を優先し、価格帯・専有面積・徒歩分数・売主などの具体的な物件概要データを記載してください。`;
+
+            const userQuery = `東京都・首都圏の「${stationName}駅」（${primaryLine}周辺）について、以下の2点を最新Web情報から調査してください。
+1. ${stationName}駅に乗り入れている利用可能な全鉄道路線名（JR、私鉄、地下鉄など正式路線名）
+2. ${stationName}駅を最寄り駅（徒歩圏内）とする、現在販売中または販売予定の最新新築分譲マンション（最大4件）の物件概要（物件名、販売価格帯、専有面積、最寄駅徒歩分数、売主・デベロッパー、入居・引渡予定時期、販売期・ステータス）`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                tools: [{ "google_search": {} }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            availableLines: {
+                                type: "ARRAY",
+                                items: { type: "STRING" },
+                                description: "その駅で利用可能な鉄道路線のリスト"
+                            },
+                            mansions: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        name: { type: "STRING", description: "新築マンション物件名" },
+                                        priceRange: { type: "STRING", description: "販売価格帯（例：8,900万円～1億4,500万円、または未定）" },
+                                        areaRange: { type: "STRING", description: "専有面積（例：55.20㎡～78.40㎡）" },
+                                        walkMinutes: { type: "STRING", description: "駅徒歩（例：徒歩4分）" },
+                                        developer: { type: "STRING", description: "売主・事業主" },
+                                        deliveryDate: { type: "STRING", description: "引渡・入居予定時期" },
+                                        status: { type: "STRING", description: "販売状況（例：先着順申込受付中、第2期販売予定など）" },
+                                        summary: { type: "STRING", description: "物件の特徴・総戸数・階建などの簡潔な物件概要" }
+                                    },
+                                    required: ["name", "priceRange", "areaRange", "walkMinutes", "developer", "status"]
+                                }
+                            }
+                        },
+                        required: ["availableLines", "mansions"]
+                    }
+                }
+            };
+
+            try {
+                const response = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const candidate = result.candidates?.[0];
+                const rawText = candidate?.content?.parts?.[0]?.text;
+
+                let sources = [];
+                const groundingMetadata = candidate?.groundingMetadata;
+                if (groundingMetadata && groundingMetadata.groundingAttributions) {
+                    sources = groundingMetadata.groundingAttributions
+                        .map(attr => ({
+                            uri: attr.web?.uri,
+                            title: attr.web?.title
+                        }))
+                        .filter(s => s.uri && s.title);
+                }
+
+                if (rawText) {
+                    const parsedData = JSON.parse(rawText);
+                    const combinedLines = Array.from(new Set([...existingLines, primaryLine, ...(parsedData.availableLines || [])]));
+                    const fetchedMansions = Array.isArray(parsedData.mansions) ? parsedData.mansions : [];
+                    
+                    const nowStr = new Date().toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' });
+
+                    if (currentInfoStationIndex >= 0 && stationsData[currentInfoStationIndex]) {
+                        stationsData[currentInfoStationIndex].availableLines = combinedLines;
+                        stationsData[currentInfoStationIndex].mansions = fetchedMansions;
+                        stationsData[currentInfoStationIndex].mansionSources = sources;
+                        stationsData[currentInfoStationIndex].mansionUpdatedAt = nowStr;
+                        knownStationLines[stationName] = combinedLines;
+                        saveData();
+                    }
+
+                    const dataToCache = {
+                        availableLines: combinedLines,
+                        mansions: fetchedMansions,
+                        sources: sources,
+                        updatedAt: nowStr
+                    };
+                    stationWebCache[stationName] = dataToCache;
+                    renderStationWebData(dataToCache, 'リアルタイムWeb検索');
+                    if (currentTab === 'table') renderTable();
+                } else {
+                    throw new Error("レスポンスが空でした");
+                }
+            } catch (error) {
+                console.error("Web検索エラー:", error);
+                const fallbackLines = Array.from(new Set([...existingLines, primaryLine, ...(knownStationLines[stationName] || [])]));
+                renderAvailableLinesBadges(fallbackLines);
+                loadingEl.classList.add('hidden');
+                listEl.classList.remove('hidden');
+                listEl.innerHTML = `
+                    <div class="p-4 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 space-y-2">
+                        <div class="font-bold flex items-center space-x-1.5">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <span>外部Web情報の自動取得が混み合っています</span>
+                        </div>
+                        <p class="text-[11px] leading-relaxed">以下のリンクから「${escapeHTML(stationName)}駅」周辺の最新新築分譲マンション一覧を直接ご確認いただけます。</p>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <a href="https://www.google.com/search?q=${encodeURIComponent(stationName + '駅 新築マンション 販売中 物件概要')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-1 px-3 py-1.5 bg-white border border-amber-300 rounded-lg text-xs font-bold text-blue-700 hover:bg-blue-50 transition shadow-2xs">
+                                <i class="fa-brands fa-google"></i>
+                                <span>Googleで「${escapeHTML(stationName)}駅 新築マンション」を検索</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
+                        </div>
+                    </div>
+                `;
+            } finally {
+                if (refreshBtn) refreshBtn.disabled = false;
+            }
+        }
+
+        function renderStationWebData(data, badgeLabel = 'リアルタイムWeb検索') {
+            const loadingEl = document.getElementById('infoMansionLoading');
+            const listEl = document.getElementById('infoMansionList');
+            const sourcesContainer = document.getElementById('infoSourcesContainer');
+            const sourcesList = document.getElementById('infoSourcesList');
+            const mansionSourceBadge = document.getElementById('infoMansionSourceBadge');
+
+            if (mansionSourceBadge) {
+                const iconClass = badgeLabel.includes('JSON') ? 'fa-solid fa-database' : 'fa-brands fa-google';
+                mansionSourceBadge.innerHTML = `<i class="${iconClass}"></i><span>${escapeHTML(badgeLabel)}</span>`;
+            }
+
+            if (data.availableLines && data.availableLines.length > 0) {
+                renderAvailableLinesBadges(data.availableLines);
+            }
+
+            loadingEl.classList.add('hidden');
+            listEl.classList.remove('hidden');
+            listEl.innerHTML = '';
+
+            if (!data.mansions || data.mansions.length === 0) {
+                listEl.innerHTML = `
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-center space-y-2">
+                        <p class="font-semibold">現在公開中の新規分譲物件概要が抽出されませんでした。</p>
+                        <a href="https://www.google.com/search?q=${encodeURIComponent(stationsData[currentInfoStationIndex]?.name + '駅 新築マンション 販売中')}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-1 text-blue-600 hover:underline font-bold">
+                            <span>Google検索で最新情報を見る</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        </a>
+                    </div>
+                `;
+            } else {
+                data.mansions.forEach(m => {
+                    const card = document.createElement('div');
+                    card.className = "p-3.5 bg-slate-50/90 hover:bg-blue-50/40 border border-slate-200 rounded-xl transition space-y-2.5";
+                    card.innerHTML = `
+                        <div class="flex flex-wrap justify-between items-start gap-2">
+                            <div>
+                                <div class="flex items-center space-x-2 flex-wrap gap-1">
+                                    <span class="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded">${escapeHTML(m.status || '販売中')}</span>
+                                    <span class="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">${escapeHTML(m.walkMinutes || '')}</span>
+                                </div>
+                                <h5 class="font-extrabold text-sm text-slate-900 mt-1.5">${escapeHTML(m.name)}</h5>
+                            </div>
+                            <a href="https://www.google.com/search?q=${encodeURIComponent(m.name + ' 物件概要')}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 bg-white border border-slate-200 px-2.5 py-1 rounded-lg shadow-2xs flex items-center space-x-1 flex-shrink-0">
+                                <span>詳細検索</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-white p-2.5 rounded-lg border border-slate-200/80 text-[11px]">
+                            <div class="flex justify-between sm:block border-b sm:border-b-0 pb-1 sm:pb-0 border-slate-100">
+                                <span class="text-slate-400 font-medium block">販売価格帯</span>
+                                <span class="font-extrabold text-rose-600 text-xs">${escapeHTML(m.priceRange || '価格未定')}</span>
+                            </div>
+                            <div class="flex justify-between sm:block border-b sm:border-b-0 pb-1 sm:pb-0 border-slate-100">
+                                <span class="text-slate-400 font-medium block">専有面積</span>
+                                <span class="font-bold text-slate-800">${escapeHTML(m.areaRange || '-')}</span>
+                            </div>
+                            <div class="flex justify-between sm:block border-b sm:border-b-0 pb-1 sm:pb-0 border-slate-100">
+                                <span class="text-slate-400 font-medium block">売主・事業主</span>
+                                <span class="font-semibold text-slate-700">${escapeHTML(m.developer || '-')}</span>
+                            </div>
+                            <div class="flex justify-between sm:block">
+                                <span class="text-slate-400 font-medium block">引渡・入居予定</span>
+                                <span class="font-semibold text-slate-700">${escapeHTML(m.deliveryDate || '-')}</span>
+                            </div>
+                        </div>
+                        ${m.summary ? `<p class="text-[11px] text-slate-600 leading-relaxed"><i class="fa-solid fa-circle-info text-slate-400 mr-1"></i>${escapeHTML(m.summary)}</p>` : ''}
+                    `;
+                    listEl.appendChild(card);
+                });
+            }
+
+            if (data.sources && data.sources.length > 0) {
+                sourcesContainer.classList.remove('hidden');
+                sourcesList.innerHTML = '';
+                const uniqueSources = [];
+                const seenUris = new Set();
+                for (const s of data.sources) {
+                    if (!seenUris.has(s.uri)) {
+                        seenUris.add(s.uri);
+                        uniqueSources.push(s);
+                    }
+                    if (uniqueSources.length >= 4) break;
+                }
+                uniqueSources.forEach(src => {
+                    const a = document.createElement('a');
+                    a.href = src.uri;
+                    a.target = '_blank';
+                    a.rel = 'noopener noreferrer';
+                    a.className = "inline-flex items-center space-x-1 text-[10px] bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-blue-700 px-2 py-1 rounded border border-slate-200 transition truncate max-w-[240px]";
+                    a.innerHTML = `<i class="fa-solid fa-link text-[9px]"></i><span class="truncate">${escapeHTML(src.title)}</span>`;
+                    sourcesList.appendChild(a);
+                });
+            } else {
+                sourcesContainer.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // マップ上のドラッグ・タッチ・ズーム操作
+        // ==========================================
         let isDraggingStation = false;
 
         function startDrag(e, index) {
@@ -757,12 +1630,23 @@
 
             const svg = document.getElementById('railwayMap');
             if (!svg) return;
+
+            const startClientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const startClientY = e.touches ? e.touches[0].clientY : e.clientY;
             
-            function onMouseMove(event) {
-                isDraggingStation = true;
+            function onMove(event) {
+                const clientX = event.touches ? event.touches[0].clientX : event.clientX;
+                const clientY = event.touches ? event.touches[0].clientY : event.clientY;
+
+                if (Math.abs(clientX - startClientX) > 3 || Math.abs(clientY - startClientY) > 3) {
+                    isDraggingStation = true;
+                }
+
+                if (!isDraggingStation) return;
+
                 const pt = svg.createSVGPoint();
-                pt.x = event.clientX;
-                pt.y = event.clientY;
+                pt.x = clientX;
+                pt.y = clientY;
                 const svgP = pt.matrixTransform(svg.getScreenCTM().inverse());
                 
                 stationsData[draggingStationIndex].x = Math.round(Math.max(20, Math.min(1180, svgP.x)));
@@ -770,20 +1654,25 @@
                 renderMap();
             }
 
-            function onMouseUp() {
-                window.removeEventListener('mousemove', onMouseMove);
-                window.removeEventListener('mouseup', onMouseUp);
+            function onEnd() {
+                window.removeEventListener('mousemove', onMove);
+                window.removeEventListener('mouseup', onEnd);
+                window.removeEventListener('touchmove', onMove);
+                window.removeEventListener('touchend', onEnd);
                 if (isDraggingStation) {
                     saveData();
                     showToast(`「${stationsData[draggingStationIndex].name}」の位置を更新しました`);
                 }
             }
 
-            window.addEventListener('mousemove', onMouseMove);
-            window.addEventListener('mouseup', onMouseUp);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onEnd);
+            window.addEventListener('touchmove', onMove, { passive: false });
+            window.addEventListener('touchend', onEnd);
         }
 
         function handleMapDblClick(e) {
+            if (e.target.closest('.station-node-group')) return;
             const svg = document.getElementById('railwayMap');
             if (!svg) return;
             const pt = svg.createSVGPoint();
@@ -820,8 +1709,7 @@
         }
 
         function startPanMap(e) {
-            // Ignore panning when clicking on station nodes
-            if (e.target.closest('.group') || e.button !== 0) return;
+            if (e.target.closest('.station-node-group') || e.button !== 0) return;
             
             let startX = e.clientX - panX;
             let startY = e.clientY - panY;
@@ -857,32 +1745,41 @@
                 const iconContainer = document.getElementById(`sortIcon-${k}`);
                 if (!iconContainer) return;
                 if (k === sortKey) {
-                    const iconClass = sortOrder === 'asc' ? 'fa-solid fa-sort-up text-indigo-400' : 'fa-solid fa-sort-down text-indigo-400';
+                    const iconClass = sortOrder === 'asc' ? 'fa-solid fa-sort-up text-blue-600' : 'fa-solid fa-sort-down text-blue-600';
                     iconContainer.innerHTML = `<i class="${iconClass}"></i>`;
                 } else {
-                    iconContainer.innerHTML = `<i class="fa-solid fa-sort text-slate-600"></i>`;
+                    iconContainer.innerHTML = `<i class="fa-solid fa-sort text-slate-400"></i>`;
                 }
             });
         }
 
-        function renderTable() {
+        function filterStationsList() {
             const keywordElem = document.getElementById('searchKeyword');
             const filterLineElem = document.getElementById('filterLine');
             const filterRangeElem = document.getElementById('filterPriceRange');
-            const keyword = keywordElem ? keywordElem.value.toLowerCase() : '';
+            const keyword = keywordElem ? keywordElem.value.toLowerCase().trim() : '';
             const filterLine = filterLineElem ? filterLineElem.value : '';
             const filterRange = filterRangeElem ? filterRangeElem.value : '';
 
-            updateSortIcons();
-
-            let filtered = stationsData.filter(st => {
-                const matchKeyword = st.name.toLowerCase().includes(keyword);
-                const matchLine = !filterLine || st.line === filterLine;
+            return stationsData.filter(st => {
+                const allLines = Array.isArray(st.availableLines) ? st.availableLines : [st.line];
+                const matchKeyword = !keyword || 
+                    st.name.toLowerCase().includes(keyword) || 
+                    allLines.some(l => l.toLowerCase().includes(keyword));
+                const matchLine = !filterLine || st.line === filterLine || allLines.includes(filterLine);
                 const matchRange = !filterRange || st.range === filterRange;
                 return matchKeyword && matchLine && matchRange;
             });
+        }
 
-            // ソート処理
+        function renderTable() {
+            updateSortIcons();
+
+            let filtered = filterStationsList();
+
+            const countElem = document.getElementById('tableTotalCount');
+            if (countElem) countElem.textContent = filtered.length;
+
             filtered.sort((a, b) => {
                 let valA = a[sortKey];
                 let valB = b[sortKey];
@@ -900,32 +1797,53 @@
             tbody.innerHTML = '';
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500">該当する駅データが見つかりません。</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-medium">該当する駅データが見つかりません。</td></tr>`;
                 return;
             }
 
             filtered.forEach(st => {
                 const originalIndex = stationsData.findIndex(item => item === st);
                 const lineColor = getLineColor(st.line);
+                const availLines = Array.isArray(st.availableLines) && st.availableLines.length > 0 ? st.availableLines : [st.line];
+                const savedMansionsCount = Array.isArray(st.mansions) ? st.mansions.length : 0;
+
+                const lineBadgesHtml = availLines.map(l => 
+                    `<span class="inline-block px-1.5 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded text-[10px] font-semibold mr-1 mb-1">${escapeHTML(l)}</span>`
+                ).join('');
+
+                const mansionCountBadge = savedMansionsCount > 0
+                    ? `<span class="ml-1.5 px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded text-[10px] font-bold" title="JSON出力対象の保存済新築マンション件数">物件${savedMansionsCount}件</span>`
+                    : '';
 
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-900 transition border-b border-slate-800/60";
+                tr.className = "hover:bg-blue-50/50 transition border-b border-slate-100";
                 tr.innerHTML = `
-                    <td class="py-2.5 px-4 font-semibold text-white flex items-center space-x-2">
-                        <i class="fa-solid fa-train text-indigo-400 text-xs"></i>
-                        <span>${escapeHTML(st.name)}</span>
+                    <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <button onclick="openStationInfoModal(${originalIndex})" class="flex items-center space-x-2 text-blue-700 hover:text-blue-900 hover:underline text-left">
+                                <i class="fa-solid fa-train-subway text-blue-600 text-xs"></i>
+                                <span>${escapeHTML(st.name)}</span>
+                            </button>
+                            ${mansionCountBadge}
+                        </div>
                     </td>
-                    <td class="py-2.5 px-4 font-mono font-medium">${st.tsubo} 万円</td>
-                    <td class="py-2.5 px-4 font-mono font-medium">${st.price} 万円</td>
-                    <td class="py-2.5 px-4"><span class="px-2.5 py-1 text-xs font-bold rounded text-slate-900" style="background-color: ${getHexColor(st.range)}">${escapeHTML(st.range)}</span></td>
-                    <td class="py-2.5 px-4 flex items-center space-x-1.5">
-                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${lineColor}"></span>
-                        <span class="text-slate-200">${escapeHTML(st.line)}</span>
+                    <td class="py-3 px-4 font-mono font-bold text-slate-800 whitespace-nowrap">${Number(st.tsubo).toLocaleString()} 万円</td>
+                    <td class="py-3 px-4 font-mono font-semibold text-slate-700 whitespace-nowrap">${Number(st.price).toLocaleString()} 万円</td>
+                    <td class="py-3 px-4 whitespace-nowrap"><span class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-900 border border-slate-900/15" style="background-color: ${getHexColor(st.range)}">${escapeHTML(st.range)}</span></td>
+                    <td class="py-3 px-4 whitespace-nowrap">
+                        <div class="flex items-center space-x-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background-color: ${lineColor}"></span>
+                            <span class="font-medium text-slate-700">${escapeHTML(st.line)}</span>
+                        </div>
                     </td>
-                    <td class="py-2.5 px-4 font-mono text-slate-400">(${st.x}, ${st.y})</td>
-                    <td class="py-2.5 px-4 text-right space-x-2">
-                        <button onclick="openEditModal(${originalIndex})" class="text-slate-400 hover:text-indigo-400 transition p-1" title="編集"><i class="fa-solid fa-pen"></i></button>
-                        <button onclick="deleteStation(${originalIndex})" class="text-slate-400 hover:text-rose-400 transition p-1" title="削除"><i class="fa-solid fa-trash"></i></button>
+                    <td class="py-3 px-4 max-w-xs">
+                        <div class="flex flex-wrap">${lineBadgesHtml}</div>
+                    </td>
+                    <td class="py-3 px-4 font-mono text-slate-400 whitespace-nowrap">(${st.x}, ${st.y})</td>
+                    <td class="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="openStationInfoModal(${originalIndex})" class="text-emerald-600 hover:bg-emerald-50 rounded-lg transition p-1.5" title="周辺新築マンション・利用路線"><i class="fa-solid fa-building"></i></button>
+                        <button onclick="openEditModal(${originalIndex})" class="text-blue-600 hover:bg-blue-50 rounded-lg transition p-1.5" title="データ編集"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="confirmDeleteStation(${originalIndex})" class="text-rose-500 hover:bg-rose-50 rounded-lg transition p-1.5" title="削除"><i class="fa-solid fa-trash"></i></button>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -948,13 +1866,14 @@
                         datasets: [{
                             data: rangeCounts,
                             backgroundColor: rangeColorsList,
-                            borderWidth: 0
+                            borderColor: '#ffffff',
+                            borderWidth: 2
                         }]
                     },
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, color: '#94a3b8', font: { size: 10 } } } }
+                        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, color: '#334155', font: { size: 11, weight: 'bold' } } } }
                     }
                 });
             }
@@ -962,7 +1881,6 @@
             const lineNames = linesData.map(l => l.name);
             const isPrice = analyticsMetric === 'price';
             
-            // 坪単価または70㎡価格の平均値を集計
             const lineAvg = lineNames.map(lName => {
                 const filtered = stationsData.filter(s => s.line === lName);
                 if (filtered.length === 0) return 0;
@@ -988,7 +1906,7 @@
                             label: isPrice ? '平均70㎡価格 (万円)' : '平均坪単価 (万円)',
                             data: lineAvg,
                             backgroundColor: lineColors,
-                            borderRadius: 4
+                            borderRadius: 6
                         }]
                     },
                     options: {
@@ -996,8 +1914,8 @@
                         maintainAspectRatio: false,
                         plugins: { legend: { display: false } },
                         scales: {
-                            x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } },
-                            y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' }, beginAtZero: true }
+                            x: { ticks: { color: '#475569', font: { size: 11, weight: 'bold' } }, grid: { display: false } },
+                            y: { ticks: { color: '#475569', font: { size: 11 } }, grid: { color: '#e2e8f0' }, beginAtZero: true }
                         }
                     }
                 });
@@ -1009,11 +1927,11 @@
             const tsuboBtn = document.getElementById('analyticsTsuboBtn');
             const priceBtn = document.getElementById('analyticsPriceBtn');
             if (metric === 'tsubo') {
-                tsuboBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm";
-                priceBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200";
+                tsuboBtn.className = "px-3 py-1 rounded-md text-xs font-bold transition bg-blue-700 text-white shadow-sm";
+                priceBtn.className = "px-3 py-1 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900";
             } else {
-                priceBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm";
-                tsuboBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200";
+                priceBtn.className = "px-3 py-1 rounded-md text-xs font-bold transition bg-blue-700 text-white shadow-sm";
+                tsuboBtn.className = "px-3 py-1 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900";
             }
             renderCharts();
         }
@@ -1025,13 +1943,14 @@
         function openAddModalAt(x, y) {
             const modal = document.getElementById('stationModal');
             if (!modal) return;
-            document.getElementById('modalTitle').innerHTML = '<i class="fa-solid fa-train text-indigo-400"></i><span>駅データを追加</span>';
+            document.getElementById('modalTitle').innerHTML = '<i class="fa-solid fa-train text-blue-600"></i><span>新規駅データを追加</span>';
             document.getElementById('editIndex').value = "-1";
             document.getElementById('stationForm').reset();
             document.getElementById('modalDeleteBtn').classList.add('hidden');
             document.getElementById('stationX').value = x;
             document.getElementById('stationY').value = y;
             document.getElementById('stationTsubo').value = 500;
+            document.getElementById('stationAvailableLinesInput').value = "";
             autoCalculatePrice(500);
             modal.classList.remove('hidden');
         }
@@ -1042,13 +1961,14 @@
             const st = stationsData[index];
             if (!st) return;
 
-            document.getElementById('modalTitle').innerHTML = `<i class="fa-solid fa-train text-indigo-400"></i><span>「${escapeHTML(st.name)}」の編集</span>`;
+            document.getElementById('modalTitle').innerHTML = `<i class="fa-solid fa-pen-to-square text-blue-600"></i><span>「${escapeHTML(st.name)}」のデータ編集</span>`;
             document.getElementById('editIndex').value = index;
             document.getElementById('stationName').value = st.name;
             document.getElementById('stationTsubo').value = st.tsubo;
             document.getElementById('stationPrice').value = st.price;
             document.getElementById('stationRange').value = st.range;
             document.getElementById('stationLine').value = st.line;
+            document.getElementById('stationAvailableLinesInput').value = Array.isArray(st.availableLines) ? st.availableLines.join(', ') : st.line;
             document.getElementById('stationX').value = st.x;
             document.getElementById('stationY').value = st.y;
             document.getElementById('modalDeleteBtn').classList.remove('hidden');
@@ -1068,16 +1988,26 @@
             const price = parseInt(document.getElementById('stationPrice').value);
             const range = document.getElementById('stationRange').value;
             const line = document.getElementById('stationLine').value;
+            const availRaw = document.getElementById('stationAvailableLinesInput').value;
             const x = parseInt(document.getElementById('stationX').value);
             const y = parseInt(document.getElementById('stationY').value);
 
             if (!name) return;
 
+            const parsedAvail = availRaw.split(/[,、]/).map(s => s.trim()).filter(Boolean);
+
             if (index === -1) {
-                stationsData.push({ name, tsubo, price, range, line, x, y });
+                const defaultLines = Array.from(new Set([line, ...parsedAvail, ...(knownStationLines[name] || [])]));
+                stationsData.push({ name, tsubo, price, range, line, availableLines: defaultLines, mansions: [], mansionSources: [], x, y });
+                knownStationLines[name] = defaultLines;
                 showToast(`「${name}」を追加しました`);
             } else {
-                stationsData[index] = { name, tsubo, price, range, line, x, y };
+                const mergedLines = Array.from(new Set([line, ...parsedAvail]));
+                stationsData[index] = { ...stationsData[index], name, tsubo, price, range, line, availableLines: mergedLines, x, y };
+                knownStationLines[name] = mergedLines;
+                if (stationWebCache[name]) {
+                    stationWebCache[name].availableLines = mergedLines;
+                }
                 showToast(`「${name}」を更新しました`);
             }
 
@@ -1086,27 +2016,35 @@
             renderApp();
         }
 
-        function deleteStation(index) {
+        function confirmDeleteStation(index) {
             const name = stationsData[index].name;
-            if (confirm(`「${name}」の駅データを削除しますか？`)) {
-                stationsData.splice(index, 1);
-                saveData();
-                renderApp();
-                showToast(`「${name}」を削除しました`);
-            }
-        }
-
-        function deleteStationFromModal() {
-            const index = parseInt(document.getElementById('editIndex').value);
-            if (index >= 0 && index < stationsData.length) {
-                const name = stationsData[index].name;
-                if (confirm(`「${name}」の駅データを削除しますか？`)) {
+            showCustomConfirm(
+                '駅データの削除',
+                `「${name}」の駅データを削除してもよろしいですか？`,
+                () => {
                     stationsData.splice(index, 1);
                     saveData();
-                    closeModal();
                     renderApp();
                     showToast(`「${name}」を削除しました`);
                 }
+            );
+        }
+
+        function confirmDeleteStationFromModal() {
+            const index = parseInt(document.getElementById('editIndex').value);
+            if (index >= 0 && index < stationsData.length) {
+                const name = stationsData[index].name;
+                showCustomConfirm(
+                    '駅データの削除',
+                    `「${name}」の駅データを削除してもよろしいですか？`,
+                    () => {
+                        stationsData.splice(index, 1);
+                        saveData();
+                        closeModal();
+                        renderApp();
+                        showToast(`「${name}」を削除しました`);
+                    }
+                );
             }
         }
 
@@ -1143,13 +2081,13 @@
 
             priceRangesConfig.forEach((r, idx) => {
                 const div = document.createElement('div');
-                div.className = "flex items-center justify-between bg-slate-950 p-2.5 rounded-xl border border-slate-800 gap-2";
+                div.className = "flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200 gap-2";
                 div.innerHTML = `
                     <div class="flex items-center space-x-2 flex-grow">
                         <input type="color" value="${r.color}" onchange="updatePriceRangeColor(${idx}, this.value)" class="w-7 h-7 rounded border-0 bg-transparent cursor-pointer">
-                        <input type="text" value="${escapeHTML(r.name)}" onchange="updatePriceRangeName(${idx}, this.value)" class="bg-slate-900 border border-slate-700 px-2.5 py-1 rounded-lg text-white font-medium text-xs w-full">
+                        <input type="text" value="${escapeHTML(r.name)}" onchange="updatePriceRangeName(${idx}, this.value)" class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg text-slate-900 font-semibold text-xs w-full">
                     </div>
-                    <button onclick="deletePriceRange(${idx})" class="text-rose-400 hover:text-rose-300 p-1.5 transition" title="価格帯を削除"><i class="fa-solid fa-trash"></i></button>
+                    <button onclick="confirmDeletePriceRange(${idx})" class="text-rose-500 hover:text-rose-700 p-1.5 transition" title="価格帯を削除"><i class="fa-solid fa-trash"></i></button>
                 `;
                 container.appendChild(div);
             });
@@ -1160,23 +2098,16 @@
             const tsuboBtn = document.getElementById('displayTsuboBtn');
             const priceBtn = document.getElementById('displayPriceBtn');
             if (type === 'tsubo') {
-                tsuboBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm";
-                priceBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200";
+                tsuboBtn.className = "px-3 py-1 rounded-md text-xs font-bold transition bg-blue-700 text-white shadow-sm";
+                priceBtn.className = "px-3 py-1 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900";
             } else {
-                priceBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-indigo-600 text-white shadow-sm";
-                tsuboBtn.className = "px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200";
+                priceBtn.className = "px-3 py-1 rounded-md text-xs font-bold transition bg-blue-700 text-white shadow-sm";
+                tsuboBtn.className = "px-3 py-1 rounded-md text-xs font-semibold transition text-slate-600 hover:text-slate-900";
             }
             renderMap();
         }
 
         function renderMap() {
-            const keywordElem = document.getElementById('searchKeyword');
-            const filterLineElem = document.getElementById('filterLine');
-            const filterRangeElem = document.getElementById('filterPriceRange');
-            const keyword = keywordElem ? keywordElem.value.toLowerCase() : '';
-            const filterLine = filterLineElem ? filterLineElem.value : '';
-            const filterRange = filterRangeElem ? filterRangeElem.value : '';
-
             const bgLayer = document.getElementById('bgLayer');
             if (!bgLayer) return;
             bgLayer.innerHTML = '';
@@ -1203,12 +2134,7 @@
                 bgLayer.appendChild(rectGrid);
             }
 
-            const filteredStations = stationsData.filter(st => {
-                const matchKeyword = st.name.toLowerCase().includes(keyword);
-                const matchLine = !filterLine || st.line === filterLine;
-                const matchRange = !filterRange || st.range === filterRange;
-                return matchKeyword && matchLine && matchRange;
-            });
+            const filteredStations = filterStationsList();
 
             const nodesGroup = document.getElementById('stationNodes');
             nodesGroup.innerHTML = '';
@@ -1219,11 +2145,16 @@
 
                 const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
                 g.setAttribute('transform', `translate(${st.x}, ${st.y})`);
-                g.setAttribute('class', 'cursor-pointer group');
+                g.setAttribute('class', 'cursor-pointer station-node-group transition-transform duration-150');
                 
                 g.addEventListener('mousedown', (e) => startDrag(e, originalIndex));
+                g.addEventListener('touchstart', (e) => startDrag(e, originalIndex), { passive: true });
+                
                 g.addEventListener('click', (e) => {
-                    if (!isDraggingStation) openEditModal(originalIndex);
+                    e.stopPropagation();
+                    if (!isDraggingStation) {
+                        openStationInfoModal(originalIndex);
+                    }
                 });
 
                 const radius = Math.max(38, Math.max(st.name.length * 6, 36));
@@ -1238,9 +2169,9 @@
                 const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
                 polygon.setAttribute('points', points.join(' '));
                 polygon.setAttribute('fill', color);
-                polygon.setAttribute('stroke', '#1e293b');
+                polygon.setAttribute('stroke', '#0f172a');
                 polygon.setAttribute('stroke-width', '2');
-                polygon.setAttribute('filter', 'drop-shadow(0px 3px 4px rgba(0,0,0,0.25))');
+                polygon.setAttribute('filter', 'url(#nodeShadow)');
                 g.appendChild(polygon);
 
                 const textName = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -1249,7 +2180,7 @@
                 textName.setAttribute('text-anchor', 'middle');
                 textName.setAttribute('fill', '#0f172a');
                 textName.setAttribute('font-size', '11px');
-                textName.setAttribute('font-weight', 'bold');
+                textName.setAttribute('font-weight', '800');
                 textName.textContent = st.name;
                 g.appendChild(textName);
 
@@ -1305,7 +2236,7 @@
             showToast("価格帯を追加しました");
         }
 
-        function deletePriceRange(idx) {
+        function confirmDeletePriceRange(idx) {
             if (priceRangesConfig.length <= 1) {
                 showToast("最低1つの価格帯が必要です", "error");
                 return;
@@ -1313,13 +2244,24 @@
             const targetName = priceRangesConfig[idx].name;
             const count = stationsData.filter(s => s.range === targetName).length;
             if (count > 0) {
-                if (!confirm(`「${targetName}」に属する駅が ${count} 件あります。価格帯を削除しますか？`)) return;
+                showCustomConfirm(
+                    '価格帯の削除',
+                    `「${targetName}」に属する駅が ${count} 件あります。価格帯を削除しますか？`,
+                    () => {
+                        priceRangesConfig.splice(idx, 1);
+                        saveData();
+                        renderLegendColorList();
+                        renderApp();
+                        showToast("価格帯を削除しました");
+                    }
+                );
+            } else {
+                priceRangesConfig.splice(idx, 1);
+                saveData();
+                renderLegendColorList();
+                renderApp();
+                showToast("価格帯を削除しました");
             }
-            priceRangesConfig.splice(idx, 1);
-            saveData();
-            renderLegendColorList();
-            renderApp();
-            showToast("価格帯を削除しました");
         }
 
         function resetLegendColors() {
@@ -1337,13 +2279,13 @@
 
             linesData.forEach((l, idx) => {
                 const div = document.createElement('div');
-                div.className = "flex items-center justify-between bg-slate-900 p-2.5 rounded-xl border border-slate-800 gap-2";
+                div.className = "flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200 gap-2";
                 div.innerHTML = `
                     <div class="flex items-center space-x-2 flex-grow">
                         <input type="color" value="${l.color}" onchange="updateLineColor(${idx}, this.value)" class="w-7 h-7 rounded border-0 bg-transparent cursor-pointer">
-                        <input type="text" value="${escapeHTML(l.name)}" onchange="updateLineName(${idx}, this.value)" class="bg-slate-950 border border-slate-700 px-2 py-1 rounded text-white text-xs w-full">
+                        <input type="text" value="${escapeHTML(l.name)}" onchange="updateLineName(${idx}, this.value)" class="bg-white border border-slate-300 px-2.5 py-1 rounded-lg text-slate-900 font-semibold text-xs w-full">
                     </div>
-                    <button onclick="deleteLine(${idx})" class="text-rose-400 hover:text-rose-300 p-1.5 transition" title="路線を削除"><i class="fa-solid fa-trash"></i></button>
+                    <button onclick="confirmDeleteLine(${idx})" class="text-rose-500 hover:text-rose-700 p-1.5 transition" title="路線を削除"><i class="fa-solid fa-trash"></i></button>
                 `;
                 container.appendChild(div);
             });
@@ -1393,20 +2335,31 @@
             showToast("路線カラーを更新しました");
         }
 
-        function deleteLine(idx) {
+        function confirmDeleteLine(idx) {
             const targetLine = linesData[idx].name;
             const count = stationsData.filter(s => s.line === targetLine).length;
             if (count > 0) {
-                if (!confirm(`「${targetLine}」には ${count} 件の所属駅があります。路線を削除しますか？（所属駅は「その他」に変更されます）`)) return;
-                stationsData.forEach(s => {
-                    if (s.line === targetLine) s.line = "その他";
-                });
+                showCustomConfirm(
+                    '路線の削除',
+                    `「${targetLine}」には ${count} 件の所属駅があります。路線を削除しますか？（所属駅は「その他」に変更されます）`,
+                    () => {
+                        stationsData.forEach(s => {
+                            if (s.line === targetLine) s.line = "その他";
+                        });
+                        linesData.splice(idx, 1);
+                        saveData();
+                        renderLineList();
+                        renderApp();
+                        showToast("路線を削除しました");
+                    }
+                );
+            } else {
+                linesData.splice(idx, 1);
+                saveData();
+                renderLineList();
+                renderApp();
+                showToast("路線を削除しました");
             }
-            linesData.splice(idx, 1);
-            saveData();
-            renderLineList();
-            renderApp();
-            showToast("路線を削除しました");
         }
 
         function exportJSON() {
@@ -1429,7 +2382,38 @@
             const exportDateStr = `${p.year}年${p.month}月${p.day}日 ${p.hour}:${p.minute}:${p.second} (東京)`;
             updateHeaderDate(exportDateStr);
 
-            const exportObj = { exportDate: exportDateStr, lines: linesData, stations: stationsData, priceRanges: priceRangesConfig };
+            const enrichedStations = stationsData.map(st => {
+                const linesSet = new Set([st.line]);
+                if (Array.isArray(st.availableLines)) {
+                    st.availableLines.forEach(l => linesSet.add(l));
+                }
+                if (knownStationLines[st.name]) {
+                    knownStationLines[st.name].forEach(l => linesSet.add(l));
+                }
+                const cachedData = stationWebCache[st.name];
+                const exportMansions = (Array.isArray(st.mansions) && st.mansions.length > 0)
+                    ? st.mansions
+                    : (cachedData && Array.isArray(cachedData.mansions) ? cachedData.mansions : []);
+                const exportSources = (Array.isArray(st.mansionSources) && st.mansionSources.length > 0)
+                    ? st.mansionSources
+                    : (cachedData && Array.isArray(cachedData.sources) ? cachedData.sources : []);
+
+                return {
+                    ...st,
+                    availableLines: Array.from(linesSet),
+                    mansions: exportMansions,
+                    mansionSources: exportSources,
+                    mansionUpdatedAt: st.mansionUpdatedAt || (cachedData ? cachedData.updatedAt : null)
+                };
+            });
+
+            const exportObj = {
+                exportDate: exportDateStr,
+                schemaVersion: "2.1-with-lines-and-mansions",
+                lines: linesData,
+                stations: enrichedStations,
+                priceRanges: priceRangesConfig
+            };
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
             const dl = document.createElement('a');
             dl.setAttribute("href", dataStr);
@@ -1437,34 +2421,143 @@
             document.body.appendChild(dl);
             dl.click();
             dl.remove();
-            showToast("JSONファイルをエクスポートしました");
+            
+            const totalMansions = enrichedStations.reduce((sum, s) => sum + s.mansions.length, 0);
+            showToast(`全路線情報＆新築マンション物件概要（計${totalMansions}件）付きJSONを出力しました`);
         }
 
+        // ==========================================
+        // ★ 全駅（外部JSON含む）の鉄道路線情報一括取得機能
+        // ==========================================
+        async function batchFetchAllStationLines() {
+            if (!stationsData || stationsData.length === 0) {
+                showToast("駅データが登録されていません", "error");
+                return;
+            }
+
+            const apiKey = getSavedApiKey();
+            const isCanvasPreview = window.location.hostname === '' || window.location.hostname.includes('googleusercontent') || window.location.hostname.includes('webcontainer');
+
+            if (!apiKey && !isCanvasPreview) {
+                showToast("先に右上の「API設定」からGemini APIキーを設定してください", "error");
+                openApiModal();
+                return;
+            }
+
+            const btn = document.getElementById('batchFetchLinesBtn');
+            const btnText = document.getElementById('batchFetchBtnText');
+            if (btn) btn.disabled = true;
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const batchSize = 10;
+
+            try {
+                for (let i = 0; i < stationsData.length; i += batchSize) {
+                    const batch = stationsData.slice(i, i + batchSize);
+                    if (btnText) {
+                        btnText.textContent = `取得中 (${Math.min(i + batchSize, stationsData.length)}/${stationsData.length}駅)...`;
+                    }
+
+                    const stationQueries = batch.map(s => `${s.name}駅(代表:${s.line})`).join('、');
+
+                    const payload = {
+                        contents: [{
+                            parts: [{
+                                text: `以下の首都圏の鉄道駅について、乗り入れている利用可能なすべての鉄道路線名（JR、私鉄、地下鉄、モノレール等の正式路線名）を調査し、JSONで返してください。\n対象駅リスト: ${stationQueries}`
+                            }]
+                        }],
+                        tools: [{ "google_search": {} }],
+                        systemInstruction: {
+                            parts: [{
+                                text: "あなたは日本の鉄道ネットワークに精通した専門家です。指定された各駅について、利用可能な全鉄道路線名を正確な正式名称（例：JR山手線、JR中央線（快速）、東京メトロ丸ノ内線、京王井の頭線など）でリスト化し、指定のJSONスキーマのみで出力してください。"
+                            }]
+                        },
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "OBJECT",
+                                properties: {
+                                    results: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                stationName: { type: "STRING", description: "駅名（「駅」は除いた名称）" },
+                                                lines: {
+                                                    type: "ARRAY",
+                                                    items: { type: "STRING" },
+                                                    description: "利用可能な全鉄道路線の配列"
+                                                }
+                                            },
+                                            required: ["stationName", "lines"]
+                                        }
+                                    }
+                                },
+                                required: ["results"]
+                            }
+                        }
+                    };
+
+                    const response = await fetchWithBackoff(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+                    const rawText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                    if (rawText) {
+                        const parsed = JSON.parse(rawText);
+                        if (parsed.results && Array.isArray(parsed.results)) {
+                            parsed.results.forEach(item => {
+                                const cleanName = item.stationName.replace(/駅$/, '').trim();
+                                const targetStation = batch.find(s => s.name === cleanName || s.name.includes(cleanName) || cleanName.includes(s.name));
+                                if (targetStation && Array.isArray(item.lines)) {
+                                    const merged = Array.from(new Set([targetStation.line, ...(targetStation.availableLines || []), ...item.lines]));
+                                    targetStation.availableLines = merged;
+                                    knownStationLines[targetStation.name] = merged;
+                                }
+                            });
+                        }
+                    }
+                }
+
+                saveData();
+                renderApp();
+                showToast(`全 ${stationsData.length} 駅の鉄道路線情報を一括取得・保存しました！「JSON出力」で保存できます。`);
+            } catch (err) {
+                console.error("一括路線取得エラー:", err);
+                showToast("一部の駅データの路線取得中にエラーが発生しました。再度お試しください。", "error");
+            } finally {
+                if (btn) btn.disabled = false;
+                if (btnText) btnText.textContent = "全駅路線一括取得";
+            }
+        }
+
+        // ★ローカルJSONファイル読込（BOM除去・全路線データ正規化・キャッシュクリア対応）
         function importData(event) {
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (parsed.exportDate) {
-                        updateHeaderDate(parsed.exportDate);
-                    }
-                    if (parsed.stations && Array.isArray(parsed.stations)) {
-                        stationsData = parsed.stations;
-                        if (parsed.lines && Array.isArray(parsed.lines)) linesData = parsed.lines;
-                        if (parsed.priceRanges && Array.isArray(parsed.priceRanges)) priceRangesConfig = parsed.priceRanges;
+                    const rawContent = String(e.target.result).replace(/^\uFEFF/, '');
+                    const parsed = JSON.parse(rawContent);
+                    
+                    if (applyParsedJSONData(parsed)) {
+                        Object.keys(stationWebCache).forEach(k => delete stationWebCache[k]);
                         saveData();
                         renderApp();
-                        showToast("データを正常にインポートしました");
-                    } else if (Array.isArray(parsed)) {
-                        stationsData = parsed;
-                        saveData();
-                        renderApp();
-                        showToast("駅データを正常にインポートしました");
+                        const totalLinesCount = stationsData.reduce((acc, s) => acc + (Array.isArray(s.availableLines) ? s.availableLines.length : 0), 0);
+                        showToast(`全 ${stationsData.length} 駅（延べ ${totalLinesCount} 路線情報）を正常に読み込みました`);
+                    } else {
+                        showToast("有効な駅データ配列が見つかりませんでした", "error");
                     }
                 } catch (err) {
-                    showToast("ファイルの読み込みに失敗しました", "error");
+                    console.error("JSONパースエラー:", err);
+                    showToast("JSONファイルの形式が正しくありません", "error");
                 }
             };
             reader.readAsText(file);
@@ -1477,18 +2570,17 @@
             const iconElem = document.getElementById('toastIcon');
             if (!toast || !msgElem || !iconElem) return;
             msgElem.textContent = message;
-            iconElem.className = type === 'error' ? "fa-solid fa-circle-exclamation text-rose-400" : "fa-solid fa-circle-check text-emerald-400";
-            toast.classList.remove('translate-y-20', 'opacity-0');
-            setTimeout(() => { toast.classList.add('translate-y-20', 'opacity-0'); }, 3000);
+            iconElem.className = type === 'error' ? "fa-solid fa-circle-exclamation text-rose-400 text-base" : "fa-solid fa-circle-check text-emerald-400 text-base";
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => { toast.classList.add('translate-y-24', 'opacity-0'); }, 3500);
         }
 
         function escapeHTML(str) {
             return String(str).replace(/[&<>'"\\]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;', '\\': '&#92;' }[tag] || tag));
         }
 
-        // --- A3印刷・PDF出力機能（新規追加） ---
+        // --- A3印刷・PDF出力機能 ---
         function printMapA3() {
-            // 凡例カラー一覧表のHTML生成
             let legendListHtml = '<div style="display: flex; flex-direction: column; gap: 6px;">';
             priceRangesConfig.forEach(r => {
                 legendListHtml += `
@@ -1500,7 +2592,6 @@
             });
             legendListHtml += '</div>';
 
-            // 現在のマップSVGのクローン作成（ズーム・移動値を初期化して全体表示）
             const svgElem = document.getElementById('railwayMap');
             if (!svgElem) return;
             
@@ -1510,7 +2601,6 @@
                 svgWrapperInClone.style.transform = 'translate(0px, 0px) scale(1)';
             }
 
-            // 新規タブで印刷用画面を起動
             const printWin = window.open('', '_blank');
             if (!printWin) {
                 showToast("ポップアップがブロックされました。別タブを開く許可をしてください。", "error");
