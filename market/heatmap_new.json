@@ -3040,6 +3040,16 @@
        ],
       "mansions": [
         {
+          "name": "クレヴィア赤羽一丁目",
+          "priceRange": "未定",
+          "areaRange": "33.48㎡〜66.08㎡",
+          "walkMinutes": "徒歩5分",
+          "developer": "JR東日本伊藤忠不動産開発",
+          "status": "販売予定",
+          "deliveryDate": "2028年3月下旬予定",
+          "summary": " 赤羽に待望の「都市型コンパクトレジデンス」誕生。1フロア4邸/全邸角住戸のプライベート空間。"
+        },
+        {
           "name": "シティタワー赤羽",
           "priceRange": "未定",
           "areaRange": "55.20㎡～78.40㎡",
