@@ -3061,40 +3061,50 @@
         {
           "name": "シティタワー赤羽",
           "priceRange": "未定",
-          "areaRange": "55.20㎡～78.40㎡",
+          "areaRange": "39.46m2～121.61m2　",
           "walkMinutes": "徒歩3分",
           "developer": "住友不動産",
           "status": "販売予定",
-          "deliveryDate": "2027年11月下旬予定",
+          "deliveryDate": "2029年10月下旬予定",
           "summary": "JR「赤羽」駅徒歩3分に位置する、地上26階建・総戸数302邸の免震タワーレジデンス。"
         },
         {
           "name": "ザ・パークハウス 赤羽台タワー＆レジデンス",
-          "priceRange": "未定",
-          "areaRange": "未定",
+          "priceRange": "5,378万円〜2億4,558万円",
+          "areaRange": "31.33㎡〜137.83㎡",
           "walkMinutes": "徒歩4分",
           "developer": "三菱地所レジデンス・住商アーバン開発・近鉄不動産",
-          "status": "2026年5月中旬 第1期販売開始予定",
-          "deliveryDate": "未定",
+          "status": "2026年5月中旬 第1期販売開始",
+          "deliveryDate": "2029年1月中旬（予定）",
           "summary": "赤羽台の高台に誕生する、総戸数550戸の大規模複合再開発・タワー＆レジデンス。"
         },
         {
           "name": "プラウドタワー赤羽",
-          "priceRange": "未定",
-          "areaRange": "未定",
+          "priceRange": "7,448万円～13,598万円",
+          "areaRange": "52.13m2 ～ 74.74m2",
           "walkMinutes": "徒歩6分",
           "developer": "野村不動産",
-          "status": "販売予定",
-          "deliveryDate": "2027年11月下旬予定",
+          "status": "先着順販売",
+          "deliveryDate": "2028年3月下旬予定",
           "summary": "環境創造型・商住複合タワーレジデンス、全325邸（募集対象外住戸含む）。"
+        },
+        {
+          "name": "シティテラス赤羽　THE EAST",
+          "priceRange": "11,900万円～14,700万円",
+          "areaRange": "67.37㎡～73.01㎡",
+          "walkMinutes": "徒歩8分",
+          "developer": "住友不動産",
+          "status": "先着順販売",
+          "deliveryDate": "2023年1月竣工済",
+          "summary": "THE WESTとあわせて12年ぶりに誕生する総戸数400戸を超える大型物件。"
         },
         {
           "name": "シティテラス赤羽 THE WEST",
           "priceRange": "9,600万円～1,2700万円",
-          "areaRange": "未定",
+          "areaRange": "67.34㎡～70.36㎡",
           "walkMinutes": "徒歩7分",
           "developer": "住友不動産",
-          "status": "先着順申込受付中",
+          "status": "2026年2月竣工済",
           "deliveryDate": "入居済み（2026年2月竣工）",
           "summary": "イーストと合わせて総戸数438邸を誇る大規模レジデンス。建物内モデルルームを公開中。"
         }
