@@ -309,6 +309,15 @@
         width: 16px !important;
         height: 16px !important;
       }
+      .bank-name-link {
+        color: #000000 !important;
+        text-decoration: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+      }
+      .bank-ext-icon, .bank-edit-btn {
+        display: none !important;
+      }
       .container, main {
         max-width: 100% !important;
         width: 100% !important;
@@ -471,6 +480,53 @@
       width: 20px;
       height: 20px;
       display: block;
+    }
+    .bank-name-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex: 1;
+      min-width: 0;
+      text-align: left !important;
+      color: #0f172a;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 4px;
+      padding: 1px 2px;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .bank-name-link:hover {
+      color: #0369a1;
+      background-color: #f0f9ff;
+    }
+    .bank-name-link:hover .bank-name-text {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .bank-name-link .bank-ext-icon {
+      flex-shrink: 0;
+      color: #94a3b8;
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+    .bank-name-link:hover .bank-ext-icon {
+      color: #0284c7;
+      transform: translate(1px, -1px);
+    }
+    .bank-edit-btn {
+      flex-shrink: 0;
+      opacity: 0.35;
+      color: #64748b;
+      padding: 2px;
+      border-radius: 4px;
+      transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .bank-name-cell:hover .bank-edit-btn,
+    .bank-edit-btn:focus {
+      opacity: 1;
+    }
+    .bank-edit-btn:hover {
+      color: #0284c7;
+      background-color: #e0f2fe;
     }
 
     /* 借入希望額スライドバー */
@@ -782,8 +838,35 @@
                   <!-- 金融機関名 -->
                   <td v-if="key === 'name'" :class="{'col-hidden': isColumnHidden(key)}">
                     <div class="bank-name-cell">
-                      <span class="bank-logo-icon" v-html="getBankLogoSvg(item.name)" aria-hidden="true"></span>
-                      <input type="text" v-model="item.name" @change="saveToStorage" class="table-input font-bold text-slate-900 text-left-important flex-1 min-w-0">
+                      <template v-if="editingBankId === item.id">
+                        <span class="bank-logo-icon" v-html="getBankLogoSvg(item.name)" aria-hidden="true"></span>
+                        <input type="text"
+                          :id="'bank-name-input-' + item.id"
+                          v-model="item.name"
+                          @change="saveToStorage"
+                          @blur="finishEditBankName"
+                          @keydown.enter="finishEditBankName"
+                          @keydown.esc="finishEditBankName"
+                          class="table-input font-bold text-slate-900 text-left-important flex-1 min-w-0 bg-white border border-sky-400">
+                      </template>
+                      <template v-else>
+                        <a :href="getBankLoanUrl(item)"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           :title="item.name + ' の住宅ローン公式ページを新しいタブで開く'"
+                           class="bank-name-link"
+                           @click.stop>
+                          <span class="bank-logo-icon" v-html="getBankLogoSvg(item.name)" aria-hidden="true"></span>
+                          <span class="bank-name-text leading-tight flex-1 min-w-0">{{ item.name }}</span>
+                          <i data-lucide="external-link" class="bank-ext-icon w-3 h-3 no-print"></i>
+                        </a>
+                        <button type="button"
+                          @click.stop="startEditBankName(item)"
+                          class="bank-edit-btn no-print"
+                          title="金融機関名を編集">
+                          <i data-lucide="pencil" class="w-3 h-3"></i>
+                        </button>
+                      </template>
                     </div>
                   </td>
                   <!-- 種別 -->
@@ -1017,6 +1100,48 @@
         const columnKeys = ref([...defaultColumnKeys]);
         const columnWidths = ref([...defaultColumnWidths]);
         const isExamColumnsHidden = ref(false);
+        const editingBankId = ref(null);
+
+        const startEditBankName = (item) => {
+          editingBankId.value = item.id;
+          nextTick(() => {
+            const el = document.getElementById('bank-name-input-' + item.id);
+            if (el) {
+              el.focus();
+              el.select();
+            }
+          });
+        };
+
+        const finishEditBankName = () => {
+          editingBankId.value = null;
+          saveToStorage();
+          refreshIcons();
+        };
+
+        const getBankLoanUrl = (item) => {
+          if (item && typeof item.url === 'string' && /^https?:\/\//i.test(item.url.trim())) {
+            return item.url.trim();
+          }
+          const name = String((item && item.name) || '').trim();
+          if (name.includes('三菱UFJ')) return 'https://www.bk.mufg.jp/kariru/jutaku/index.html';
+          if (name.includes('みずほ')) return 'https://www.mizuhobank.co.jp/loan_housing/index.html';
+          if (name.includes('三井住友信託')) return 'https://www.smtb.jp/personal/loan/house';
+          if (name.includes('三井住友')) return 'https://www.smbc.co.jp/kojin/jutaku_loan/';
+          if (name.includes('りそな')) return 'https://www.resonabank.co.jp/kojin/jutaku/';
+          if (name.includes('ドコモ') || name.includes('SMTB')) return 'https://www.netbk.co.jp/contents/lineup/home-loan/';
+          if (name.includes('ソニー')) return 'https://sonybank.jp/products/hl/';
+          if (name.includes('アルヒ') || name.includes('ARUHI')) return 'https://www.sbiaruhi.co.jp/';
+          if (name.includes('SBI新生') || name.includes('新生')) return 'https://www.sbishinseibank.co.jp/retail/housing/';
+          if (name.includes('楽天')) return 'https://www.rakuten-bank.co.jp/home-loan/';
+          if (name.includes('auじぶん') || name.includes('じぶん')) return 'https://www.jibunbank.co.jp/products/homeloan/';
+          if (name.includes('イオン')) return 'https://www.aeonbank.co.jp/housing-loan/';
+          if (name.includes('横浜')) return 'https://www.boy.co.jp/kojin/jutaku-loan/index.html';
+          if (name.includes('千葉')) return 'https://www.chibabank.co.jp/kojin/services/loan/housing/housing_new';
+          if (name.includes('きらぼし')) return 'https://www.kiraboshibank.co.jp/kariru/juutaku/';
+          if (name.includes('福岡')) return 'https://www.fukuokabank.co.jp/personal/service/juutakuloan/';
+          return `https://www.google.com/search?q=${encodeURIComponent((name || '住宅ローン') + ' 住宅ローン 公式')}`;
+        };
         const activeViewTab = ref('all');
 
         const viewTabs = [
@@ -1764,7 +1889,7 @@
 
         let draggedRowId = null;
         const onRowDragStart = (e, rowId) => {
-          if (e.target && ['INPUT', 'SELECT', 'BUTTON', 'OPTION'].includes(e.target.tagName)) {
+          if (e.target && (['INPUT', 'SELECT', 'BUTTON', 'OPTION', 'A'].includes(e.target.tagName) || (e.target.closest && e.target.closest('a, button, input, select, option')))) {
             e.preventDefault();
             return;
           }
@@ -1918,6 +2043,10 @@
           isColumnHidden,
           setActiveViewTab,
           getBankLogoSvg,
+          editingBankId,
+          startEditBankName,
+          finishEditBankName,
+          getBankLoanUrl,
           printDate,
           rawExportDate,
           feedApiUrl,
