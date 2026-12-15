@@ -1,0 +1,3984 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-QNQPQ1SSRX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-QNQPQ1SSRX');
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>住宅ローン試算・審査状況比較シミュレーター</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Vue.js 3 CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0284c7',
+              600: '#0284c7',
+              700: '#0369a1',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 縦型比較テーブルの基本スタイル＆左端「比較項目」列の固定表示 */
+    .resizable-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+      width: max-content;
+      min-width: 100%;
+    }
+    .resizable-table th,
+    .resizable-table td {
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 7px 6px;
+      vertical-align: middle;
+      position: relative;
+      box-sizing: border-box;
+    }
+    .resizable-table th:first-child,
+    .resizable-table td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background-color: #f8fafc;
+      text-align: left;
+      padding-left: 10px;
+      padding-right: 10px;
+      box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.12);
+    }
+    .resizable-table thead th:first-child {
+      z-index: 20;
+      background-color: #f1f5f9;
+    }
+
+    /* 列幅調整リサイザー */
+    .resizer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 6px;
+      height: 100%;
+      cursor: col-resize;
+      user-select: none;
+      z-index: 15;
+    }
+    .resizer:hover {
+      background-color: rgba(2, 132, 199, 0.35);
+    }
+
+    /* 入力フォームのフォントサイズ拡大 ＆ センタリング（全入力項目を見やすく統一） */
+    .table-input {
+      width: 100%;
+      background-color: rgba(255, 255, 255, 0.92);
+      border: 1px solid #cbd5e1;
+      padding: 5px 6px;
+      font-size: 1.0625rem !important;
+      line-height: 1.35;
+      border-radius: 6px;
+      text-align: center !important;
+      transition: all 0.15s ease;
+    }
+    .table-input:hover {
+      border-color: #38bdf8;
+      background-color: #ffffff;
+    }
+    .table-input:focus {
+      background-color: #ffffff;
+      border-color: #0284c7;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.22);
+    }
+
+    /* 固定金利種別ラベル入力（拡大フォントサイズ） */
+    .fixed-label-input {
+      font-size: 0.9rem !important;
+      line-height: 1.35 !important;
+      padding: 4px 6px !important;
+    }
+
+    /* 複数行テキストエリア（団信・備考・審査条件用：大きめフォント＆文字が隠れない自動伸縮＋自由リサイズ） */
+    .table-textarea {
+      width: 100%;
+      background-color: rgba(255, 255, 255, 0.96);
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      font-size: 0.95rem !important;
+      line-height: 1.55;
+      border-radius: 7px;
+      text-align: left !important;
+      resize: both;
+      min-height: 132px;
+      min-width: 160px;
+      overflow-y: auto;
+      word-break: break-word;
+      box-sizing: border-box;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .table-textarea:hover {
+      border-color: #38bdf8;
+      background-color: #ffffff;
+    }
+    .table-textarea:focus {
+      background-color: #ffffff;
+      border-color: #0284c7;
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.22);
+    }
+    .table-textarea-custom {
+      border-color: #0284c7;
+      background-color: #f0f9ff;
+    }
+
+    /* 左揃え用クラス */
+    .text-left-important {
+      text-align: left !important;
+    }
+
+    /* 金利入力用の単位%付きコンテナ（センタリング配置・フォント拡大） */
+    .rate-input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .rate-input-wrapper input {
+      padding-left: 5px !important;
+      padding-right: 22px !important;
+      text-align: center !important;
+      font-size: 1.0625rem !important;
+    }
+    .rate-input-wrapper .percent-symbol {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.875rem;
+      color: #64748b;
+      pointer-events: none;
+      font-weight: 700;
+    }
+
+    /* 変動金利（適用金利）専用：月々返済額と同様の大きめフォントサイズ（18px / sm:19px）に統一 */
+    .applied-rate-wrapper input.applied-rate-input {
+      padding-left: 5px !important;
+      padding-right: 24px !important;
+      text-align: center !important;
+      font-size: 1.125rem !important;
+      line-height: 1.25 !important;
+      font-weight: 800 !important;
+    }
+    @media (min-width: 640px) {
+      .applied-rate-wrapper input.applied-rate-input {
+        font-size: 1.2rem !important;
+      }
+    }
+    .applied-rate-wrapper .percent-symbol {
+      font-size: 0.92rem !important;
+      right: 7px;
+    }
+
+    /* 審査取扱いセレクトボックス（大きく見やすいフォントサイズ＆視認性強化） */
+    .status-select {
+      font-size: 1.0625rem !important;
+      line-height: 1.3 !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.02em;
+      min-width: 112px;
+      transition: all 0.15s ease;
+    }
+
+    /* Web取得完了時のハイライトアニメーション */
+    @keyframes webFetchPulse {
+      0% { background-color: rgba(199, 210, 254, 0.85); }
+      100% { background-color: transparent; }
+    }
+    .web-fetched-highlight {
+      animation: webFetchPulse 1.6s ease-out;
+    }
+
+    /* 優遇金利幅入力用の「▲」および「%」付きコンテナ（センタリング配置・フォント拡大） */
+    .advantage-input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .advantage-input-wrapper input {
+      padding-left: 20px !important;
+      padding-right: 22px !important;
+      text-align: center !important;
+      font-size: 1.0625rem !important;
+    }
+    .advantage-input-wrapper .advantage-symbol {
+      position: absolute;
+      left: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.875rem;
+      color: #e11d48;
+      pointer-events: none;
+      font-weight: 700;
+    }
+    .advantage-input-wrapper .percent-symbol {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.875rem;
+      color: #e11d48;
+      pointer-events: none;
+      font-weight: 700;
+    }
+
+    /* 最大期間・年齢入力用の単位「年」「歳」付きコンテナ（センタリング配置・フォント拡大） */
+    .year-input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+    .year-input-wrapper input {
+      padding-left: 5px !important;
+      padding-right: 22px !important;
+      text-align: center !important;
+      font-size: 1.0625rem !important;
+    }
+    .year-input-wrapper .year-symbol {
+      position: absolute;
+      right: 7px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.875rem;
+      color: #64748b;
+      pointer-events: none;
+      font-weight: 700;
+    }
+
+    /* 非表示用クラス (一般閲覧モード用) */
+    .col-hidden, .row-hidden {
+      display: none !important;
+    }
+
+    /* 縦型銀行ヘッダーカード（上部配置・横長コーポレートロゴ対応） */
+    .bank-header-vertical {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 5px;
+      padding: 4px 2px 2px 2px;
+      width: 100%;
+    }
+    .bank-logo-top {
+      width: 176px;
+      max-width: 100%;
+      height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+      background-color: #ffffff;
+      padding: 2px 6px;
+      box-sizing: border-box;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .bank-header-link:hover .bank-logo-top {
+      transform: translateY(-1px);
+      border-color: #7dd3fc;
+      box-shadow: 0 4px 10px rgba(2, 132, 199, 0.16);
+    }
+    .bank-logo-top img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .bank-logo-top svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .bank-header-link {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      width: 100%;
+      text-decoration: none;
+      color: #0f172a;
+      border-radius: 6px;
+      padding: 2px 3px;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+    .bank-header-link:hover {
+      color: #0369a1;
+      background-color: #f0f9ff;
+    }
+    .bank-header-link:hover .bank-name-text {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .bank-name-row {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      max-width: 100%;
+    }
+    .bank-ext-icon {
+      flex-shrink: 0;
+      color: #94a3b8;
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+    .bank-header-link:hover .bank-ext-icon {
+      color: #0284c7;
+      transform: translate(1px, -1px);
+    }
+    .bank-edit-btn {
+      flex-shrink: 0;
+      opacity: 0.5;
+      color: #64748b;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: opacity 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    th:hover .bank-edit-btn,
+    .bank-edit-btn:focus {
+      opacity: 1;
+    }
+    .bank-edit-btn:hover {
+      color: #0284c7;
+      background-color: #e0f2fe;
+    }
+
+    /* 印刷用スタイルの最適化 (A3サイズ横1枚に収まるレイアウト＆左右パディングの極小化) */
+    @media print {
+      @page {
+        size: A3 landscape;
+        margin: 6mm;
+      }
+      html, body {
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background-color: #fff !important;
+        font-size: 8pt !important;
+        color: #000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .print-ref-banner {
+        background-color: #dc2626 !important;
+        color: #ffffff !important;
+        border: 1.5pt solid #991b1b !important;
+        border-radius: 5px !important;
+        padding: 3px 10px !important;
+        margin-bottom: 4px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .print-ref-badge {
+        background-color: #ffffff !important;
+        color: #dc2626 !important;
+        font-size: 12pt !important;
+        font-weight: 900 !important;
+        letter-spacing: 0.24em !important;
+        padding: 1px 10px 1px 14px !important;
+        border-radius: 4px !important;
+        line-height: 1.15 !important;
+      }
+      .print-ref-note {
+        color: #ffffff !important;
+        font-size: 8.5pt !important;
+        font-weight: 700 !important;
+      }
+      .bank-header-vertical {
+        gap: 2px !important;
+        padding: 1px 1px !important;
+      }
+      .bank-logo-top {
+        width: 96px !important;
+        max-width: 100% !important;
+        height: 22px !important;
+        padding: 1px 2px !important;
+        border-radius: 3px !important;
+        box-shadow: none !important;
+      }
+      .bank-logo-top img,
+      .bank-logo-top svg {
+        width: 100% !important;
+        height: 100% !important;
+      }
+      .bank-header-link {
+        color: #000000 !important;
+        text-decoration: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        gap: 2px !important;
+      }
+      .bank-name-text {
+        font-size: 7.5pt !important;
+        line-height: 1.15 !important;
+      }
+      .bank-ext-icon, .bank-edit-btn {
+        display: none !important;
+      }
+      .container, main {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .card-box {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin-bottom: 4px !important;
+      }
+
+      /* 一般閲覧モード時の非表示クラス（col-hidden / row-hidden）を印刷時にも強制適用 */
+      .col-hidden, .row-hidden, th.col-hidden, td.col-hidden, tr.row-hidden {
+        display: none !important;
+      }
+
+      /* 印刷時に横スクロールコンテナのクリップを解除して全銀行をA3幅に収める */
+      .table-scroll {
+        overflow: visible !important;
+        border: none !important;
+        width: 100% !important;
+      }
+
+      .resizable-table {
+        table-layout: fixed !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+      }
+      .resizable-table th, .resizable-table td {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        padding: 2px 2px !important;
+        border: 0.5pt solid #64748b !important;
+        font-size: 7.5pt !important;
+        line-height: 1.25 !important;
+        text-align: center !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+      }
+      .resizable-table th:first-child,
+      .resizable-table td:first-child {
+        position: static !important;
+        box-shadow: none !important;
+        text-align: left !important;
+        width: 94px !important;
+        min-width: 94px !important;
+        max-width: 94px !important;
+        padding-left: 4px !important;
+        padding-right: 3px !important;
+      }
+      .resizer {
+        display: none !important;
+      }
+
+      /* 銀行数が多い場合（11行以上）のA3自動フィット高密度モード */
+      body.print-dense .resizable-table th,
+      body.print-dense .resizable-table td {
+        padding: 1.5px 1.5px !important;
+        font-size: 6.8pt !important;
+        line-height: 1.18 !important;
+      }
+      body.print-dense .resizable-table th:first-child,
+      body.print-dense .resizable-table td:first-child {
+        width: 84px !important;
+        min-width: 84px !important;
+        max-width: 84px !important;
+      }
+      body.print-dense .bank-logo-top {
+        width: 80px !important;
+        height: 18px !important;
+      }
+      body.print-dense .bank-name-text {
+        font-size: 6.8pt !important;
+      }
+
+      /* 銀行数が非常に多い場合（15行以上）のA3超コンパクトフィットモード */
+      body.print-ultra-dense .resizable-table th,
+      body.print-ultra-dense .resizable-table td {
+        padding: 1px 1px !important;
+        font-size: 6.1pt !important;
+        line-height: 1.12 !important;
+      }
+      body.print-ultra-dense .resizable-table th:first-child,
+      body.print-ultra-dense .resizable-table td:first-child {
+        width: 78px !important;
+        min-width: 78px !important;
+        max-width: 78px !important;
+      }
+      body.print-ultra-dense .bank-logo-top {
+        width: 68px !important;
+        height: 15px !important;
+      }
+      body.print-ultra-dense .bank-name-text {
+        font-size: 6.2pt !important;
+      }
+      
+      /* お客様基本条件設定エリアの印刷時レイアウト（A3 1枚収容のためコンパクト1行最適化） */
+      #customer-condition-section {
+        border: 0.5pt solid #cbd5e1 !important;
+        border-radius: 4px !important;
+        padding: 4px 8px !important;
+        margin-bottom: 4px !important;
+      }
+      #customer-condition-section > div:first-child {
+        padding-bottom: 2px !important;
+        margin-bottom: 3px !important;
+      }
+      #customer-condition-section h2 {
+        font-size: 10.5pt !important;
+        line-height: 1.2 !important;
+      }
+      #customer-condition-section label {
+        font-size: 8.5pt !important;
+        line-height: 1.2 !important;
+        margin-bottom: 1px !important;
+      }
+      #customer-condition-section input,
+      #customer-condition-section select {
+        font-size: 11pt !important;
+        line-height: 1.2 !important;
+        padding-top: 1px !important;
+        padding-bottom: 1px !important;
+      }
+      #customer-condition-section span {
+        font-size: 8.5pt !important;
+      }
+
+      /* 印刷時のお客様条件入力項目（右揃え） */
+      #input-income, #input-amount, #input-age {
+        border: none !important;
+        background: transparent !important;
+        padding-right: 26px !important;
+        font-size: 11pt !important;
+        font-weight: 800 !important;
+        color: #000 !important;
+        text-align: right !important;
+      }
+
+      input, textarea {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        font-weight: 600 !important;
+        color: #000 !important;
+        font-size: 7.5pt !important;
+      }
+
+      /* 印刷時の複数行テキスト専用表示（textareaの文字切れ防止） */
+      .print-cell-text {
+        display: block !important;
+        text-align: left !important;
+        white-space: pre-wrap !important;
+        word-break: break-word !important;
+        font-size: 6.8pt !important;
+        line-height: 1.2 !important;
+        color: #1e293b !important;
+      }
+      body.print-dense .print-cell-text {
+        font-size: 6.1pt !important;
+        line-height: 1.15 !important;
+      }
+      body.print-ultra-dense .print-cell-text {
+        font-size: 5.6pt !important;
+        line-height: 1.1 !important;
+      }
+
+      /* 印刷時の強調項目（変動金利・月々返済額・審査取扱い） */
+      .applied-rate-wrapper input.applied-rate-input {
+        font-size: 9.5pt !important;
+        font-weight: 800 !important;
+        line-height: 1.15 !important;
+      }
+      .monthly-payment-print-val {
+        font-size: 9.5pt !important;
+        font-weight: 800 !important;
+        line-height: 1.15 !important;
+      }
+      body.print-dense .applied-rate-wrapper input.applied-rate-input,
+      body.print-dense .monthly-payment-print-val {
+        font-size: 8.2pt !important;
+      }
+      body.print-ultra-dense .applied-rate-wrapper input.applied-rate-input,
+      body.print-ultra-dense .monthly-payment-print-val {
+        font-size: 7.4pt !important;
+      }
+
+      select {
+        border: none !important;
+        background: transparent !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        font-weight: 600 !important;
+        color: #000 !important;
+        width: 100% !important;
+        text-align: center !important;
+        font-size: 7.5pt !important;
+      }
+
+      select.status-select {
+        font-size: 9pt !important;
+        font-weight: 800 !important;
+        padding: 1px 2px !important;
+        border: 1pt solid currentColor !important;
+        border-radius: 3px !important;
+        min-width: 0 !important;
+      }
+      body.print-dense select.status-select {
+        font-size: 7.8pt !important;
+      }
+      body.print-ultra-dense select.status-select {
+        font-size: 7pt !important;
+      }
+
+      .advantage-input-wrapper input {
+        color: #e11d48 !important;
+        font-weight: 700 !important;
+        text-align: center !important;
+      }
+      .percent-symbol, .year-symbol, .advantage-symbol {
+        display: inline !important;
+      }
+      .print-footer {
+        display: block !important;
+        margin-top: 4px !important;
+        text-align: right !important;
+        font-size: 7pt !important;
+        color: #64748b !important;
+        border-top: 0.5pt solid #cbd5e1 !important;
+        padding-top: 2px !important;
+      }
+    }
+
+    /* カスタムスクロールバー */
+    .table-scroll::-webkit-scrollbar {
+      height: 9px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 4px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+
+    /* 借入希望額スライドバー */
+    .amount-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #a7f3d0 0%, #34d399 100%);
+      outline: none;
+    }
+    .amount-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #059669;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    .amount-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #047857;
+    }
+    .amount-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #059669;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-sky-50 via-teal-50/20 to-slate-50 text-slate-800 font-sans antialiased min-h-screen pb-10">
+
+  <div id="app">
+    <!-- トースト通知（画面右下に表示） -->
+    <div v-if="toast.show" class="fixed bottom-5 right-5 z-50 max-w-sm w-full sm:w-auto no-print transition-all duration-200">
+      <div :class="[
+        'flex items-center space-x-2 px-3.5 py-2.5 rounded-xl shadow-lg border text-xs font-semibold',
+        toast.type === 'error'
+          ? 'bg-rose-50 text-rose-800 border-rose-200'
+          : toast.type === 'warning'
+            ? 'bg-amber-50 text-amber-800 border-amber-200'
+            : 'bg-slate-900 text-white border-slate-800'
+      ]">
+        <i :data-lucide="toast.type === 'error' ? 'alert-circle' : (toast.type === 'warning' ? 'alert-triangle' : 'check-circle-2')" class="w-4 h-4 shrink-0"></i>
+        <span>{{ toast.message }}</span>
+      </div>
+    </div>
+
+    <!-- ヘッダー -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-sky-100 sticky top-0 z-30 shadow-sm no-print">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div class="flex items-center space-x-2.5">
+          <div class="bg-gradient-to-tr from-sky-500 to-teal-500 text-white p-2 rounded-xl shadow-sm shrink-0">
+            <i data-lucide="calculator" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-bold text-slate-900 tracking-tight leading-tight flex flex-wrap items-center gap-2">
+              住宅ローン試算・審査状況比較シミュレーター
+              <span class="text-xs font-bold text-white bg-rose-600 px-2 py-0.5 rounded shadow-sm">参考資料</span>
+            </h1>
+            <p class="text-[11px] text-slate-500">金融機関別の金利・返済額シミュレーション＆審査内容一覧（縦型比較レイアウト）</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <!-- 一般閲覧モード切替ボタン (審査項目非表示) -->
+          <button type="button" @click="toggleExamColumns" id="toggle-exam-btn" class="inline-flex items-center space-x-1 px-2.5 py-1.5 sm:py-1 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-sm transition" title="一般ユーザーに見せない審査項目を一括非表示にします">
+            <i :data-lucide="isExamColumnsHidden ? 'eye' : 'eye-off'" class="w-3.5 h-3.5 text-slate-500"></i>
+            <span id="toggle-btn-text">{{ isExamColumnsHidden ? '一般閲覧モード解除（審査項目表示）' : '一般閲覧モード（審査項目非表示）' }}</span>
+          </button>
+
+          <button type="button" @click="resetColumnWidths" class="inline-flex items-center space-x-1 px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-sm transition" title="各列の幅をデフォルトに戻します">
+            <i data-lucide="move-horizontal" class="w-3.5 h-3.5"></i>
+            <span>列幅リセット</span>
+          </button>
+
+          <button type="button" @click="exportJSON" class="inline-flex items-center space-x-1 px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-sm transition" title="現在のデータ・設定をJSONで保存">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>JSON保存</span>
+          </button>
+
+          <button type="button" @click="downloadHtmlFile" class="inline-flex items-center space-x-1 px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-sm transition" title="現在の入力状態を反映したHTMLファイルをダウンロード">
+            <i data-lucide="file-code" class="w-3.5 h-3.5"></i>
+            <span>HTML保存</span>
+          </button>
+
+          <label class="inline-flex items-center space-x-1 px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg shadow-sm cursor-pointer transition" title="保存したJSONファイルを読み込み">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>JSON読込</span>
+            <input type="file" id="import-file" accept=".json" @change="importJSON" class="hidden">
+          </label>
+
+          <button type="button" @click="confirmResetData" class="inline-flex items-center space-x-1 px-2.5 py-1.5 sm:py-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition" title="初期データに戻す">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>初期化</span>
+          </button>
+
+          <button type="button" @click="triggerPrint" class="inline-flex items-center space-x-1 px-3 py-1.5 sm:py-1 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg shadow-sm transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>A3印刷・PDF出力</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 印刷用タイトルヘッダー -->
+    <div class="hidden print-only p-2 mb-2 border-b border-slate-300">
+      <div class="print-ref-banner">
+        <span class="print-ref-badge">参考資料</span>
+        <span class="print-ref-note">※本シートは住宅ローン比較・試算用の参考資料です（表示区分：{{ activeViewTabLabel }}）</span>
+      </div>
+      <div class="flex justify-between items-end">
+        <div>
+          <h1 class="text-lg font-bold text-slate-900">住宅ローン審査取扱い・返済比較シート</h1>
+          <p class="text-[9px] text-slate-600">作成日時: <span id="print-date">{{ printDate }}</span></p>
+        </div>
+        <div class="text-right text-[9px]">
+          <p class="font-semibold text-slate-800">提案用シミュレーションデータ</p>
+        </div>
+      </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-3 sm:px-5 mt-3 space-y-3">
+
+      <!-- 顧客条件入力エリア -->
+      <section id="customer-condition-section" class="card-box bg-white/90 backdrop-blur rounded-xl shadow-sm border border-teal-100 p-3.5 transition-all">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-100">
+          <div class="flex items-center space-x-1.5">
+            <i data-lucide="user-check" class="w-4 h-4 text-teal-600"></i>
+            <h2 class="text-xs font-bold text-slate-800">お客様基本条件設定</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- 使用方法へのリンクボタン -->
+            <a href="https://vladesite.github.io/mortgage/User_Manual.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-1 px-2.5 py-1 text-[11px] font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition shadow-sm no-print">
+              <i data-lucide="book-open" class="w-3 h-3"></i>
+              <span>使用方法</span>
+            </a>
+            <!-- 長期ローンシミュレーションへのリンクボタン -->
+            <a href="https://vladesite.github.io/mortgage/mortgage.html" target="_blank" rel="noopener noreferrer" class="inline-flex items-center space-x-1 px-2.5 py-1 text-[11px] font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition shadow-sm no-print">
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+              <span>長期ローンシミュレーション</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- ご年収 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ご年収 (額面)</label>
+            <div class="relative rounded-lg shadow-sm">
+              <input type="number" id="input-income" v-model.number="conditions.income" min="0" step="10" @change="onConditionChange" @input="onConditionChange"
+                style="width: 88%;"
+                class="pl-2 pr-10 py-1.5 bg-emerald-50/70 border border-emerald-200 rounded-lg text-slate-900 font-extrabold text-right text-xl focus:ring-1 focus:ring-emerald-500 focus:bg-white focus:outline-none">
+              <span class="absolute inset-y-0 pl-1.5 flex items-center pointer-events-none text-slate-600 text-sm font-bold" style="left: calc(88% + 4px);">万円</span>
+            </div>
+          </div>
+
+          <!-- 借入希望額 -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">借入希望額 (10万単位)</label>
+            <div class="relative rounded-lg shadow-sm">
+              <input type="number" id="input-amount" v-model.number="conditions.amount" min="0" step="10" @change="onConditionChange" @input="onConditionChange"
+                style="width: 88%;"
+                class="pl-2 pr-10 py-1.5 bg-emerald-50/70 border border-emerald-200 rounded-lg text-slate-900 font-extrabold text-right text-xl focus:ring-1 focus:ring-emerald-500 focus:bg-white focus:outline-none">
+              <span class="absolute inset-y-0 pl-1.5 flex items-center pointer-events-none text-slate-600 text-sm font-bold" style="left: calc(88% + 4px);">万円</span>
+            </div>
+            <div class="mt-1.5 pr-1 no-print">
+              <input type="range" id="input-amount-slider"
+                v-model.number="conditions.amount"
+                min="0" :max="amountSliderMax" step="10"
+                @input="onConditionChange" @change="onConditionChange"
+                aria-label="借入希望額スライドバー"
+                class="amount-slider w-full cursor-pointer">
+              <div class="flex justify-between text-[11px] text-slate-500 font-medium mt-0.5 select-none">
+                <span>0万円</span>
+                <span>{{ Math.round(amountSliderMax / 2).toLocaleString() }}万円</span>
+                <span>{{ amountSliderMax.toLocaleString() }}万円</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 年齢 (実行時) （旧: 借入希望期間から置換） -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">年齢 (実行時)</label>
+            <div class="relative rounded-lg shadow-sm">
+              <input type="number" id="input-age" v-model.number="conditions.age" min="18" max="85" @change="onConditionChange" @input="onConditionChange"
+                style="width: 88%;"
+                class="pl-2 pr-8 py-1.5 bg-emerald-50/70 border border-emerald-200 rounded-lg text-slate-900 font-extrabold text-right text-xl focus:ring-1 focus:ring-emerald-500 focus:bg-white focus:outline-none">
+              <span class="absolute inset-y-0 pl-1.5 flex items-center pointer-events-none text-slate-600 text-sm font-bold" style="left: calc(88% + 4px);">歳</span>
+            </div>
+          </div>
+
+          <!-- ローン種別フィルター -->
+          <div class="no-print">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">表示フィルター</label>
+            <select v-model="conditions.filterType" @change="onConditionChange"
+              class="w-full py-2 px-2.5 bg-sky-50/50 border border-sky-200 rounded-lg text-slate-900 font-bold text-sm focus:ring-1 focus:ring-sky-500 focus:bg-white focus:outline-none">
+              <option value="all">すべての金融機関を表示</option>
+              <option value="提携">提携ローンのみ</option>
+              <option value="非提携">非提携ローン（プロパー）のみ</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 外部の住宅ローン商品情報取得API（最新JSON/データフィード連携） -->
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 no-print">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 flex-1 min-w-0">
+            <span class="inline-flex items-center space-x-1 text-xs font-semibold text-sky-800 shrink-0">
+              <i data-lucide="refresh-cw" :class="['w-3.5 h-3.5 text-sky-600', isSyncingFeed ? 'animate-spin' : '']"></i>
+              <span>最新データフィードAPI:</span>
+            </span>
+            <input type="url" v-model.trim="feedApiUrl" @change="saveFeedConfig" placeholder="https://.../mortgage_setting_update.json"
+              class="flex-1 min-w-0 px-2.5 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-800 focus:bg-white focus:border-sky-500 focus:outline-none">
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <label class="inline-flex items-center space-x-1 text-xs text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" v-model="autoSyncFeedOnLoad" @change="saveFeedConfig" class="rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+              <span>起動時に最新取得</span>
+            </label>
+            <button type="button" @click="syncFromExternalApi(true)" :disabled="isSyncingFeed"
+              class="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-semibold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg shadow-sm transition">
+              <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+              <span>{{ isSyncingFeed ? '取得中...' : '最新金利・条件を取得' }}</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 比較テーブル（縦型レイアウト：上部に銀行ロゴ・銀行名、左端に比較項目） -->
+      <section class="card-box bg-white/90 backdrop-blur rounded-xl shadow-sm border border-sky-100 p-3 overflow-hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 mb-2 border-b border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <i data-lucide="building-2" class="w-4 h-4 text-sky-600"></i>
+            <h2 class="text-xs font-bold text-slate-800">金融機関別 返済・審査比較一覧（縦型比較）</h2>
+            <!-- jsonファイルのexportDate参照による版数（年月）表示 -->
+            <span v-if="dataVersionText" class="text-[12px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md shadow-xs">
+              {{ dataVersionText }}
+            </span>
+            <span id="bank-count-badge" class="px-2 py-0.5 text-[10px] font-semibold bg-sky-50 text-sky-700 rounded-full border border-sky-100">{{ visibleBanks.length }}件</span>
+            <!-- JSON読み取り更新日表示（○○年○月○日更新） -->
+            <span v-if="dataUpdateText" class="text-[10px] text-slate-500 font-normal">
+              {{ dataUpdateText }}
+            </span>
+          </div>
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <button type="button" @click="syncAllBanksFromWebsites(true)" :disabled="isFetchingWebBanks"
+              class="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg shadow-sm transition"
+              title="各銀行のWebサイトから最新の金利（基準金利・優遇幅・変動・固定）および団体信用生命保険の内容を取得します">
+              <i data-lucide="globe" :class="['w-3.5 h-3.5', isFetchingWebBanks ? 'animate-spin' : '']"></i>
+              <span>{{ isFetchingWebBanks ? (webFetchProgressText || '各銀行Web取得中...') : '各銀行Webサイトから金利・団信を取得' }}</span>
+            </button>
+            <button type="button" @click="addRow" class="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>金融機関を追加</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 表示切替タグ（インタラクティブタブ） -->
+        <div class="no-print mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200" role="tablist" aria-label="表示項目切替タグ">
+            <button v-for="tab in viewTabs" :key="tab.id" type="button" role="tab"
+              :aria-selected="activeViewTab === tab.id"
+              @click="setActiveViewTab(tab.id)"
+              :class="[
+                'inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer',
+                activeViewTab === tab.id
+                  ? 'bg-sky-600 text-white shadow-sm ring-1 ring-sky-700/20'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
+              ]">
+              <i :data-lucide="tab.icon" class="w-3.5 h-3.5"></i>
+              <span>{{ tab.label }}</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- フォームサイズ自動調整＆JSON保存ステータスUI -->
+            <div class="inline-flex flex-wrap items-center gap-1.5 bg-sky-50/80 border border-sky-200/80 rounded-lg px-2 py-1">
+              <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-sky-900">
+                <i data-lucide="maximize-2" class="w-3 h-3 text-sky-600"></i>
+                <span v-if="customizedFormSizeCount > 0">フォームサイズ保存対象: {{ customizedFormSizeCount }}件（JSON保存対応）</span>
+                <span v-else>団信・備考フォームは右下ドラッグでサイズ変更＆JSON保存可</span>
+              </span>
+              <button type="button" @click="autoFitAllTextareas(true)"
+                class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold text-sky-800 bg-white hover:bg-sky-100 border border-sky-200 rounded transition"
+                title="全ての団信・備考・審査条件フォームの高さを入力文字数に合わせて自動調整します">
+                <i data-lucide="align-vertical-distribute-center" class="w-3 h-3"></i>
+                <span>文字に合わせて自動調整</span>
+              </button>
+              <button v-if="customizedFormSizeCount > 0" type="button" @click="resetAllFormSizes"
+                class="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold text-slate-600 bg-white hover:bg-rose-50 hover:text-rose-700 border border-slate-200 rounded transition"
+                title="保存されているカスタムフォームサイズをすべて初期状態に戻します">
+                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                <span>サイズ全戻し</span>
+              </button>
+            </div>
+            <div v-if="isExamColumnsHidden && activeViewTab === 'exam'" class="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+              <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+              <span>一般閲覧モード中のため審査項目は非表示です。</span>
+              <button type="button" @click="toggleExamColumns" class="underline text-amber-900 hover:text-amber-700 ml-1">表示する</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 縦型幅可変テーブル（上部：銀行ロゴ・銀行名、左列：比較項目） -->
+        <div class="table-scroll overflow-x-auto border border-slate-200 rounded-lg">
+          <table id="mortgage-table" class="resizable-table text-center">
+            <thead>
+              <tr class="bg-slate-100/95 text-slate-700 font-bold" id="table-header-row">
+                <!-- 左端固定：比較項目ヘッダー -->
+                <th :style="{ width: metricLabelColWidth + 'px' }" class="bg-slate-100 text-slate-800 font-bold">
+                  <div class="flex flex-col items-center justify-center py-2">
+                    <span class="text-xs font-bold text-slate-800">比較項目</span>
+                    <span class="text-[10px] font-normal text-slate-500 mt-0.5">（全項目自由編集可）</span>
+                  </div>
+                  <div class="resizer" @mousedown="onMetricColResizerMouseDown($event)" @touchstart.passive="onMetricColResizerMouseDown($event)"></div>
+                </th>
+
+                <!-- 上部：各金融機関カラム（銀行ロゴを上部に配置した縦型カードヘッダー） -->
+                <th v-for="(item, bIdx) in visibleBanks" :key="item.id"
+                    :style="{ width: getBankColWidth(item) + 'px' }"
+                    :class="[
+                      'align-top transition-colors',
+                      isLowestVariableRate(item) ? 'bg-emerald-50/75' : 'bg-white'
+                    ]"
+                    draggable="true"
+                    @dragstart="onBankColDragStart($event, item.id)"
+                    @dragover.prevent
+                    @drop="onBankColDrop($event, item.id)">
+                  <div class="bank-header-vertical">
+                    <!-- 最低金利の銀行には上部にもわかりやすいインジケーターを表示 -->
+                    <div class="h-4 flex items-center justify-center">
+                      <span v-if="isLowestVariableRate(item)" class="inline-flex items-center gap-0.5 px-1.5 py-0.2 text-[10px] font-extrabold text-white bg-rose-600 rounded-full shadow-xs">
+                        ※最低金利
+                      </span>
+                    </div>
+
+                    <template v-if="editingBankId === item.id">
+                      <span class="bank-logo-top" aria-hidden="true">
+                        <span class="w-full h-full block" v-html="getBankLogoSvg(item.name)"></span>
+                      </span>
+                      <input type="text"
+                        :id="'bank-name-input-' + item.id"
+                        v-model="item.name"
+                        @change="saveToStorage"
+                        @blur="finishEditBankName"
+                        @keydown.enter="finishEditBankName"
+                        @keydown.esc="finishEditBankName"
+                        class="table-input font-bold text-slate-900 text-center w-full bg-white border border-sky-400">
+                    </template>
+                    <template v-else>
+                      <a :href="getBankLoanUrl(item)"
+                         target="_blank"
+                         rel="noopener noreferrer"
+                         :title="item.name + ' の住宅ローン公式ページを新しいタブで開く'"
+                         class="bank-header-link"
+                         @click.stop>
+                        <span class="bank-logo-top" aria-hidden="true">
+                          <span class="w-full h-full block" v-html="getBankLogoSvg(item.name)"></span>
+                        </span>
+                        <span class="bank-name-row">
+                          <span class="bank-name-text text-xs font-extrabold leading-tight">{{ item.name }}</span>
+                          <i data-lucide="external-link" class="bank-ext-icon w-3 h-3 no-print"></i>
+                        </span>
+                      </a>
+                    </template>
+
+                    <!-- Web取得ステータスバッジ（取得済みの場合に表示） -->
+                    <div v-if="item.webFetchedAt" class="no-print">
+                      <span class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-semibold" :title="'Web取得時刻: ' + item.webFetchedAt + '（全項目自由編集可）'">
+                        <i data-lucide="check" class="w-2.5 h-2.5"></i>
+                        <span>Web取得済・編集可</span>
+                      </span>
+                    </div>
+
+                    <!-- 種別（提携 / 非提携）＋名称編集・詳細編集・Web個別取得・削除ボタン -->
+                    <div class="w-full flex items-center justify-center gap-1 px-1 mt-0.5">
+                      <select v-model="item.type" @change="saveToStorage"
+                        :class="item.type === '非提携' ? 'bg-pink-100 text-pink-900 border-pink-300 font-bold' : 'bg-slate-100 border-slate-200 text-slate-700 font-semibold'"
+                        class="border rounded px-1.5 py-0.5 text-xs text-center focus:outline-none focus:ring-1 focus:ring-sky-500">
+                        <option value="提携">提携</option>
+                        <option value="非提携">非提携</option>
+                      </select>
+                      <button type="button"
+                        @click.stop="startEditBankName(item)"
+                        class="bank-edit-btn no-print"
+                        title="金融機関名を直接編集">
+                        <i data-lucide="pencil" class="w-3 h-3"></i>
+                      </button>
+                      <button type="button"
+                        @click.stop="openBankEditModal(item)"
+                        class="bank-edit-btn no-print text-sky-700 hover:text-sky-900 hover:bg-sky-50"
+                        title="この銀行の金利・団信・条件をフォームでまとめて編集">
+                        <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
+                      </button>
+                      <button type="button"
+                        @click.stop="syncSingleBankFromWeb(item, true)"
+                        :disabled="fetchingSingleBankId === item.id"
+                        class="bank-edit-btn no-print text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50"
+                        title="この銀行のWebサイトから最新金利・団信情報を取得">
+                        <i data-lucide="globe" :class="['w-3 h-3', fetchingSingleBankId === item.id ? 'animate-spin' : '']"></i>
+                      </button>
+                      <button type="button"
+                        @click.stop="confirmRemoveRow(item)"
+                        class="bank-edit-btn no-print hover:text-rose-600 hover:bg-rose-50"
+                        title="この金融機関を削除">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="resizer" @mousedown="onBankColResizerMouseDown($event, item)" @touchstart.passive="onBankColResizerMouseDown($event, item)"></div>
+                </th>
+              </tr>
+            </thead>
+
+            <tbody id="bank-table-body" class="divide-y divide-slate-200 text-slate-800">
+              <tr v-for="(metricKey, mIdx) in visibleMetricKeys" :key="metricKey"
+                  :class="[
+                    'metric-row transition-colors',
+                    metricKey === 'monthlyPayment' ? 'bg-emerald-50/35 hover:bg-emerald-50/60' : 'hover:bg-sky-50/40',
+                    metricKey === 'appliedRate' ? 'bg-sky-50/40' : ''
+                  ]"
+                  draggable="true"
+                  @dragstart="onMetricRowDragStart($event, mIdx)"
+                  @dragover.prevent
+                  @drop="onMetricRowDrop($event, mIdx)">
+
+                <!-- 左端固定列：比較項目ラベル -->
+                <td class="font-bold text-slate-800">
+                  <div class="flex flex-col gap-0.5">
+                    <span class="inline-flex items-center gap-1">
+                      <span :class="['w-1.5 h-1.5 rounded-full shrink-0', getMetricCategoryDotClass(metricKey)]"></span>
+                      <span :class="[
+                        metricKey === 'monthlyPayment' ? 'text-emerald-900 font-extrabold text-[13px]' :
+                        metricKey === 'appliedRate' ? 'text-sky-950 font-extrabold text-[13px]' :
+                        metricKey === 'status' ? 'text-slate-900 font-extrabold text-[13px]' : 'text-xs font-bold text-slate-800'
+                      ]">
+                        {{ getColumnHeaderName(metricKey) }}
+                      </span>
+                    </span>
+                    <span v-if="getMetricSubLabel(metricKey)" class="text-[10px] font-normal text-slate-500 pl-2.5 leading-tight">
+                      {{ getMetricSubLabel(metricKey) }}
+                    </span>
+                  </div>
+                </td>
+
+                <!-- 各銀行の値セル -->
+                <td v-for="item in visibleBanks" :key="item.id + '_' + metricKey"
+                    :class="[
+                      metricKey === 'appliedRate' ? (isLowestVariableRate(item) ? 'bg-rose-50/80 ring-1 ring-inset ring-rose-300' : 'bg-sky-50/40') : '',
+                      metricKey === 'monthlyPayment' ? (isLowestVariableRate(item) ? 'bg-emerald-100/65' : 'bg-sky-50/35') : '',
+                      metricKey === 'examRatio' ? 'bg-amber-50/40' : '',
+                      recentlyFetchedBankIds[item.id] && ['baseRate', 'preferentialRate', 'appliedRate', 'fixedRate', 'cancerInsurance'].includes(metricKey) ? 'web-fetched-highlight' : ''
+                    ]">
+
+                  <!-- 基準金利 (Web取得＋自由編集可・小数点以下3桁固定表示) -->
+                  <template v-if="metricKey === 'baseRate'">
+                    <div class="rate-input-wrapper">
+                      <input type="number" step="0.001"
+                        :value="getRateInputValue(item, 'baseRate')"
+                        @focus="onRateFocus(item, 'baseRate', $event)"
+                        @input="onRateInput(item, 'baseRate', $event.target.value)"
+                        @blur="onRateBlur(item, 'baseRate', $event.target.value)"
+                        class="table-input font-semibold text-slate-800">
+                      <span class="percent-symbol">%</span>
+                    </div>
+                  </template>
+
+                  <!-- 優遇金利幅 (Web取得＋自由編集可・スピンボタン付き number 入力 & 小数点以下3桁固定表示) -->
+                  <template v-else-if="metricKey === 'preferentialRate'">
+                    <div class="advantage-input-wrapper">
+                      <span class="advantage-symbol">▲</span>
+                      <input type="number" step="0.001" min="0"
+                        :value="getRateInputValue(item, 'preferentialRate')"
+                        @focus="onRateFocus(item, 'preferentialRate', $event)"
+                        @input="onRateInput(item, 'preferentialRate', $event.target.value)"
+                        @blur="onRateBlur(item, 'preferentialRate', $event.target.value)"
+                        class="table-input font-bold text-rose-600">
+                      <span class="percent-symbol">%</span>
+                    </div>
+                  </template>
+
+                  <!-- 上乗せ金利 (自由編集可・スピンボタン付き number 入力 & 小数点以下3桁固定表示) -->
+                  <template v-else-if="metricKey === 'addRate'">
+                    <div class="rate-input-wrapper">
+                      <input type="number" step="0.001" min="0"
+                        :value="getRateInputValue(item, 'addRate')"
+                        @focus="onRateFocus(item, 'addRate', $event)"
+                        @input="onRateInput(item, 'addRate', $event.target.value)"
+                        @blur="onRateBlur(item, 'addRate', $event.target.value)"
+                        class="table-input text-slate-700">
+                      <span class="percent-symbol">%</span>
+                    </div>
+                  </template>
+
+                  <!-- 変動金利（適用金利）：Web取得/自動計算＋自由直接編集可 ＋ 月々返済額と同様フォントサイズ ＋ 最低金利表示 -->
+                  <template v-else-if="metricKey === 'appliedRate'">
+                    <div class="flex flex-col items-center justify-center gap-1 py-0.5">
+                      <div class="rate-input-wrapper applied-rate-wrapper">
+                        <input type="number" step="0.001" min="0"
+                          :value="getAppliedRateInputValue(item)"
+                          @focus="onAppliedRateFocus(item)"
+                          @input="onAppliedRateInput(item, $event.target.value)"
+                          @blur="onAppliedRateBlur(item, $event.target.value)"
+                          aria-label="変動金利（適用金利）"
+                          :class="[
+                            'table-input applied-rate-input font-extrabold text-[18px] sm:text-[19px]',
+                            isLowestVariableRate(item) ? 'text-rose-700 bg-white border-rose-300' : 'text-sky-900'
+                          ]">
+                        <span :class="['percent-symbol font-extrabold', isLowestVariableRate(item) ? 'text-rose-700' : 'text-sky-800']">%</span>
+                      </div>
+                      <!-- 最低金利バッジ -->
+                      <span v-if="isLowestVariableRate(item)"
+                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-600 text-white shadow-xs tracking-tight">
+                        ※最低金利
+                      </span>
+                      <button v-if="item.isManualAppliedRate" type="button"
+                        @click="resetManualAppliedRate(item)"
+                        class="text-[10px] text-slate-500 hover:text-sky-700 underline no-print"
+                        title="基準金利－優遇金利＋上乗せ金利の自動計算に戻す">
+                        自動計算に戻す
+                      </button>
+                    </div>
+                  </template>
+
+                  <!-- 固定金利（参考：10年固定等）Web取得＋金利・種別ラベルともに自由編集可 -->
+                  <template v-else-if="metricKey === 'fixedRate'">
+                    <div class="flex flex-col items-center gap-1">
+                      <div class="rate-input-wrapper">
+                        <input type="number" step="0.001" min="0"
+                          :value="getRateInputValue(item, 'fixedRate')"
+                          @focus="onRateFocus(item, 'fixedRate', $event)"
+                          @input="onRateInput(item, 'fixedRate', $event.target.value)"
+                          @blur="onRateBlur(item, 'fixedRate', $event.target.value)"
+                          aria-label="固定金利（参考）"
+                          class="table-input font-semibold text-indigo-800">
+                        <span class="percent-symbol">%</span>
+                      </div>
+                      <input type="text"
+                        v-model="item.fixedRateLabel"
+                        @change="saveToStorage"
+                        placeholder="10年固定目安"
+                        aria-label="固定金利種別ラベル"
+                        class="fixed-label-input w-full px-1.5 py-1 text-sm font-semibold text-center text-slate-700 bg-slate-50/90 hover:bg-white focus:bg-white border border-slate-200 focus:border-indigo-400 rounded focus:outline-none">
+                    </div>
+                  </template>
+
+                  <!-- 返済期間 (月々返済額の基準) -->
+                  <template v-else-if="metricKey === 'repaymentYears'">
+                    <div class="year-input-wrapper">
+                      <input type="number" min="1" max="50" :value="getRepaymentYears(item)" @input="updateRepaymentYears(item, $event.target.value)" class="table-input font-bold text-teal-800">
+                      <span class="year-symbol">年</span>
+                    </div>
+                  </template>
+
+                  <!-- 月々返済額（変動金利ベースでシミュレーション・文字サイズとカラーをわかりやすく強調） -->
+                  <template v-else-if="metricKey === 'monthlyPayment'">
+                    <div class="flex flex-col items-center justify-center py-1 px-1 rounded-lg">
+                      <div :class="[
+                        'monthly-payment-print-val leading-tight tracking-tight font-extrabold text-[18px] sm:text-[19px]',
+                        isLowestVariableRate(item) ? 'text-emerald-800' : 'text-sky-900'
+                      ]">
+                        {{ calculateMonthlyPaymentVal(item).toLocaleString() }}<span class="text-sm font-bold ml-0.5 text-slate-600">円</span>
+                      </div>
+                      <span :class="[
+                        'mt-0.5 inline-block px-1.5 py-0.2 rounded text-[11px] font-bold',
+                        isLowestVariableRate(item) ? 'bg-emerald-600 text-white' : 'bg-sky-100 text-sky-800'
+                      ]">
+                        変動 {{ calculateAppliedRate(item).toFixed(3) }}% / {{ getRepaymentYears(item) }}年
+                      </span>
+                    </div>
+                  </template>
+
+                  <!-- がん団信・特約（団体信用生命保険の内容：文字が見切れない自動伸縮＋自由リサイズ＆JSON保存対応） -->
+                  <template v-else-if="metricKey === 'cancerInsurance'">
+                    <div class="flex flex-col gap-1">
+                      <textarea :ref="el => registerFormSizeElement(el, getFormSizeKey(item.id, 'cancerInsurance'), 132)"
+                        v-model="item.cancerInsurance"
+                        @input="onTextareaInput(getFormSizeKey(item.id, 'cancerInsurance'), $event.currentTarget, 132)"
+                        @change="saveToStorage"
+                        @pointerdown="onTextareaPointerDown(getFormSizeKey(item.id, 'cancerInsurance'), $event.currentTarget)"
+                        @pointerup="captureFormSize(getFormSizeKey(item.id, 'cancerInsurance'), $event.currentTarget, true)"
+                        @mouseup="captureFormSize(getFormSizeKey(item.id, 'cancerInsurance'), $event.currentTarget, true)"
+                        @touchend="captureFormSize(getFormSizeKey(item.id, 'cancerInsurance'), $event.currentTarget, true)"
+                        rows="5"
+                        :style="getFormSizeStyle(getFormSizeKey(item.id, 'cancerInsurance'), '132px')"
+                        placeholder="団信・疾病保障・年齢条件を入力（自由編集可）"
+                        aria-label="団体信用生命保険・疾病保障"
+                        :class="[
+                          'no-print table-textarea text-slate-800 font-medium',
+                          formElementSizes[getFormSizeKey(item.id, 'cancerInsurance')] ? 'table-textarea-custom' : ''
+                        ]"></textarea>
+                      <div class="flex items-center justify-between gap-1 px-0.5 text-[10px] no-print">
+                        <span v-if="formElementSizes[getFormSizeKey(item.id, 'cancerInsurance')]" class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-semibold">
+                          JSON保存: {{ formElementSizes[getFormSizeKey(item.id, 'cancerInsurance')].width }}×{{ formElementSizes[getFormSizeKey(item.id, 'cancerInsurance')].height }}px
+                        </span>
+                        <span v-else class="text-slate-400">右下ドラッグでサイズ変更可</span>
+                        <button v-if="formElementSizes[getFormSizeKey(item.id, 'cancerInsurance')]" type="button"
+                          @click="resetSingleFormSize(getFormSizeKey(item.id, 'cancerInsurance'), 132)"
+                          class="text-sky-700 hover:underline font-semibold shrink-0">戻す</button>
+                      </div>
+                      <div class="hidden print-only print-cell-text font-medium">{{ item.cancerInsurance }}</div>
+                    </div>
+                  </template>
+
+                  <!-- 審査金利 -->
+                  <template v-else-if="metricKey === 'examRate'">
+                    <div class="rate-input-wrapper">
+                      <input type="number" step="0.001"
+                        :value="getRateInputValue(item, 'examRate')"
+                        @focus="onRateFocus(item, 'examRate', $event)"
+                        @input="onRateInput(item, 'examRate', $event.target.value)"
+                        @blur="onRateBlur(item, 'examRate', $event.target.value)"
+                        class="table-input bg-sky-100/70 text-sky-950 font-bold border border-sky-300">
+                      <span class="percent-symbol">%</span>
+                    </div>
+                  </template>
+
+                  <!-- 最大期間 -->
+                  <template v-else-if="metricKey === 'maxYears'">
+                    <div class="year-input-wrapper">
+                      <input type="number" min="1" max="50" v-model.number="item.maxYears" @change="onYearsChange(item, 'maxYears')" class="table-input bg-sky-100/70 text-sky-950 font-bold border border-sky-300">
+                      <span class="year-symbol">年</span>
+                    </div>
+                  </template>
+
+                  <!-- 完済時年齢 -->
+                  <template v-else-if="metricKey === 'completionAge'">
+                    <div class="year-input-wrapper">
+                      <input type="number" min="20" max="100" v-model.number="item.completionAge" @change="onYearsChange(item, 'completionAge')" class="table-input bg-sky-100/70 text-sky-950 font-bold border border-sky-300">
+                      <span class="year-symbol">歳</span>
+                    </div>
+                  </template>
+
+                  <!-- 審査用返済期間 -->
+                  <template v-else-if="metricKey === 'examYears'">
+                    <div class="year-input-wrapper">
+                      <input type="number" min="1" max="50" :value="getExamYears(item)" @input="updateExamYears(item, $event.target.value)" class="table-input bg-sky-100/70 text-sky-950 font-bold border border-sky-300">
+                      <span class="year-symbol">年</span>
+                    </div>
+                  </template>
+
+                  <!-- 審査返済率 -->
+                  <template v-else-if="metricKey === 'examRatio'">
+                    <span class="font-bold text-amber-900 text-base">{{ calculateExamRatio(item) }}%</span>
+                  </template>
+
+                  <!-- 返済率上限 -->
+                  <template v-else-if="metricKey === 'checkRatio'">
+                    <div class="rate-input-wrapper">
+                      <input type="number" step="0.1" min="0" max="100" v-model.number="item.checkRatio" @change="saveToStorage" class="table-input bg-sky-100/70 text-sky-950 font-bold border border-sky-300">
+                      <span class="percent-symbol">%</span>
+                    </div>
+                  </template>
+
+                  <!-- 審査条件/比率上限 -->
+                  <template v-else-if="metricKey === 'examCondition'">
+                    <div class="flex flex-col gap-1">
+                      <textarea :ref="el => registerFormSizeElement(el, getFormSizeKey(item.id, 'examCondition'), 88)"
+                        v-model="item.examCondition"
+                        @input="onTextareaInput(getFormSizeKey(item.id, 'examCondition'), $event.currentTarget, 88)"
+                        @change="saveToStorage"
+                        @pointerdown="onTextareaPointerDown(getFormSizeKey(item.id, 'examCondition'), $event.currentTarget)"
+                        @pointerup="captureFormSize(getFormSizeKey(item.id, 'examCondition'), $event.currentTarget, true)"
+                        @mouseup="captureFormSize(getFormSizeKey(item.id, 'examCondition'), $event.currentTarget, true)"
+                        @touchend="captureFormSize(getFormSizeKey(item.id, 'examCondition'), $event.currentTarget, true)"
+                        rows="3"
+                        :style="getFormSizeStyle(getFormSizeKey(item.id, 'examCondition'), '88px')"
+                        :class="[
+                          'no-print table-textarea text-slate-800',
+                          formElementSizes[getFormSizeKey(item.id, 'examCondition')] ? 'table-textarea-custom' : ''
+                        ]"></textarea>
+                      <div v-if="formElementSizes[getFormSizeKey(item.id, 'examCondition')]" class="flex items-center justify-between gap-1 px-0.5 text-[10px] no-print">
+                        <span class="inline-flex items-center px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-semibold">
+                          JSON保存: {{ formElementSizes[getFormSizeKey(item.id, 'examCondition')].width }}×{{ formElementSizes[getFormSizeKey(item.id, 'examCondition')].height }}px
+                        </span>
+                        <button type="button"
+                          @click="resetSingleFormSize(getFormSizeKey(item.id, 'examCondition'), 88)"
+                          class="text-sky-700 hover:underline font-semibold shrink-0">戻す</button>
+                      </div>
+                      <div class="hidden print-only print-cell-text">{{ item.examCondition }}</div>
+                    </div>
+                  </template>
+
+                  <!-- 審査取扱い -->
+                  <template v-else-if="metricKey === 'status'">
+                    <div class="flex flex-col items-center justify-center gap-1 py-0.5">
+                      <select :value="getEffectiveStatus(item)" @change="updateStatusManual(item, $event.target.value)"
+                        :class="getStatusClass(getEffectiveStatus(item))"
+                        aria-label="審査取扱い"
+                        class="status-select text-base font-extrabold px-2.5 py-1.5 rounded-lg border-2 shadow-xs focus:outline-none text-center mx-auto cursor-pointer">
+                        <option value="審査可能">審査可能</option>
+                        <option value="審査未定">審査未定</option>
+                        <option value="審査不可">審査不可</option>
+                      </select>
+                      <button v-if="item.isManualStatus" type="button"
+                        @click="resetStatusManual(item)"
+                        class="text-[10px] text-slate-500 hover:text-sky-700 underline no-print"
+                        title="返済比率による自動判定に戻す">
+                        自動判定に戻す
+                      </button>
+                    </div>
+                  </template>
+
+                  <!-- 備考（文字が見切れない自動伸縮＋自由リサイズ＆JSON保存対応） -->
+                  <template v-else-if="metricKey === 'memo'">
+                    <div class="flex flex-col gap-1">
+                      <textarea :ref="el => registerFormSizeElement(el, getFormSizeKey(item.id, 'memo'), 132)"
+                        v-model="item.memo"
+                        @input="onTextareaInput(getFormSizeKey(item.id, 'memo'), $event.currentTarget, 132)"
+                        @change="saveToStorage"
+                        @pointerdown="onTextareaPointerDown(getFormSizeKey(item.id, 'memo'), $event.currentTarget)"
+                        @pointerup="captureFormSize(getFormSizeKey(item.id, 'memo'), $event.currentTarget, true)"
+                        @mouseup="captureFormSize(getFormSizeKey(item.id, 'memo'), $event.currentTarget, true)"
+                        @touchend="captureFormSize(getFormSizeKey(item.id, 'memo'), $event.currentTarget, true)"
+                        rows="5"
+                        :style="getFormSizeStyle(getFormSizeKey(item.id, 'memo'), '132px')"
+                        aria-label="備考"
+                        :class="[
+                          'no-print table-textarea text-slate-800',
+                          formElementSizes[getFormSizeKey(item.id, 'memo')] ? 'table-textarea-custom' : ''
+                        ]"></textarea>
+                      <div class="flex items-center justify-between gap-1 px-0.5 text-[10px] no-print">
+                        <span v-if="formElementSizes[getFormSizeKey(item.id, 'memo')]" class="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 font-semibold">
+                          JSON保存: {{ formElementSizes[getFormSizeKey(item.id, 'memo')].width }}×{{ formElementSizes[getFormSizeKey(item.id, 'memo')].height }}px
+                        </span>
+                        <span v-else class="text-slate-400">右下ドラッグでサイズ変更可</span>
+                        <button v-if="formElementSizes[getFormSizeKey(item.id, 'memo')]" type="button"
+                          @click="resetSingleFormSize(getFormSizeKey(item.id, 'memo'), 132)"
+                          class="text-sky-700 hover:underline font-semibold shrink-0">戻す</button>
+                      </div>
+                      <div class="hidden print-only print-cell-text">{{ item.memo }}</div>
+                    </div>
+                  </template>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-2 pt-2 border-t border-slate-100 text-[10px] text-slate-500 flex flex-wrap justify-between items-center gap-1.5">
+          <p>※ 「変動金利（適用金利）」＝ 基準金利 － 優遇金利幅 ＋ 上乗せ金利（Web取得後もすべての項目を自由編集可能）。「月々返済額」は変動金利ベースで元利均等返済試算。「審査返済率」＝ 審査金利での年間返済額 ÷ 年収 × 100</p>
+          <p class="no-print text-slate-400">※ 各列幅・並び順・入力データはブラウザに保持されます。</p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- システムダイアログ -->
+    <div v-if="modal.show" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center transition-opacity duration-200">
+      <div class="bg-white rounded-xl shadow-xl max-w-sm w-full p-4 transform transition-transform duration-200 mx-4">
+        <h3 class="text-sm font-bold text-slate-900 mb-1.5">{{ modal.title }}</h3>
+        <p class="text-xs text-slate-600 mb-4">{{ modal.message }}</p>
+        <div class="flex justify-end space-x-2">
+          <button type="button" @click="closeModal" class="px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">キャンセル</button>
+          <button type="button" @click="executeModalConfirm" class="px-3 py-1.5 text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg shadow-sm transition">実行</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 個別銀行 金利・団体信用生命保険 自由編集モーダル -->
+    <div v-if="bankEditModal.show && bankEditModal.draft" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 no-print">
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between pb-2.5 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <div class="p-1.5 rounded-lg bg-sky-100 text-sky-700">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">金融機関の金利・団信・条件を編集</h3>
+              <p class="text-[11px] text-slate-500">Web取得した内容に誤りや変更がある場合も、ここで自由に修正・保存できます</p>
+            </div>
+          </div>
+          <button type="button" @click="closeBankEditModal" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition" aria-label="閉じる">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- 銀行基本情報 & Web再取得ボタン -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">金融機関名</label>
+            <input type="text" v-model="bankEditModal.draft.name"
+              class="w-full px-2.5 py-1.5 text-base font-bold text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-sky-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ローン種別</label>
+            <select v-model="bankEditModal.draft.type"
+              class="w-full px-2.5 py-1.5 text-base font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg focus:border-sky-500 focus:outline-none">
+              <option value="提携">提携</option>
+              <option value="非提携">非提携</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] text-slate-500 truncate">
+              参照先: {{ getBankLoanUrl(bankEditModal.draft) }}
+            </span>
+            <button type="button" @click="refetchInsideBankEditModal" :disabled="bankEditModal.isFetching"
+              class="inline-flex items-center justify-center space-x-1 px-2.5 py-1 text-[11px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg shadow-xs transition shrink-0">
+              <i data-lucide="globe" :class="['w-3 h-3', bankEditModal.isFetching ? 'animate-spin' : '']"></i>
+              <span>{{ bankEditModal.isFetching ? 'Webから取得中...' : 'この銀行のWebサイトから再取得' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 金利入力エリア -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-sky-900 flex items-center gap-1">
+              <i data-lucide="percent" class="w-3.5 h-3.5 text-sky-600"></i>
+              <span>金利設定（すべて小数点3桁まで自由編集可）</span>
+            </h4>
+            <label class="inline-flex items-center space-x-1.5 text-[11px] text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" v-model="bankEditModal.draft.isManualAppliedRate" @change="onModalManualAppliedToggle" class="rounded border-slate-300 text-sky-600">
+              <span>変動金利（適用金利）を直接手入力する</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">基準金利 (%)</label>
+              <input type="number" step="0.001" v-model.number="bankEditModal.draft.baseRate" @input="syncModalAppliedRateFromComponents"
+                class="w-full px-2 py-1.5 text-base font-bold text-center text-slate-900 bg-white border border-slate-300 rounded-lg focus:border-sky-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-rose-700 mb-1">優遇金利幅 (▲%)</label>
+              <input type="number" step="0.001" min="0" v-model.number="bankEditModal.draft.preferentialRate" @input="syncModalAppliedRateFromComponents"
+                class="w-full px-2 py-1.5 text-base font-bold text-center text-rose-600 bg-white border border-slate-300 rounded-lg focus:border-sky-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">上乗せ金利 (%)</label>
+              <input type="number" step="0.001" min="0" v-model.number="bankEditModal.draft.addRate" @input="syncModalAppliedRateFromComponents"
+                class="w-full px-2 py-1.5 text-base font-bold text-center text-slate-800 bg-white border border-slate-300 rounded-lg focus:border-sky-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-sky-800 mb-1">変動金利（適用 %）</label>
+              <input type="number" step="0.001" min="0"
+                v-model.number="bankEditModal.draft.manualAppliedRate"
+                @input="bankEditModal.draft.isManualAppliedRate = true"
+                class="w-full px-2 py-1.5 text-lg font-extrabold text-center text-sky-900 bg-sky-50 border border-sky-300 rounded-lg focus:border-sky-600 focus:outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <div>
+              <label class="block text-xs font-semibold text-indigo-800 mb-1">固定金利（参考 %）</label>
+              <input type="number" step="0.001" min="0" v-model.number="bankEditModal.draft.fixedRate"
+                class="w-full px-2.5 py-1.5 text-base font-bold text-center text-indigo-900 bg-indigo-50/40 border border-indigo-200 rounded-lg focus:border-indigo-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">固定金利の期間種別ラベル</label>
+              <input type="text" v-model="bankEditModal.draft.fixedRateLabel" placeholder="例: 10年固定目安 / 全期間固定"
+                class="w-full px-2.5 py-1.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-lg focus:border-indigo-500 focus:outline-none">
+            </div>
+          </div>
+        </div>
+
+        <!-- 団体信用生命保険・疾病保障エリア -->
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <label class="text-xs font-bold text-purple-900 flex items-center gap-1">
+              <i data-lucide="shield-plus" class="w-3.5 h-3.5 text-purple-600"></i>
+              <span>団体信用生命保険・疾病保障（がん団信・年齢条件等）</span>
+            </label>
+            <span class="text-[10px] text-slate-400">クリックで定型文を追記</span>
+          </div>
+          <div class="flex flex-wrap gap-1 pb-1">
+            <button v-for="chip in danshinQuickChips" :key="chip" type="button"
+              @click="appendDanshinChip(chip)"
+              class="px-2 py-0.5 text-[11px] font-medium bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-md transition">
+              + {{ chip }}
+            </button>
+          </div>
+          <textarea v-model="bankEditModal.draft.cancerInsurance" rows="4"
+            placeholder="例: 一般団信(基本付帯) / +0.1%がん保障特約(満50歳未満) / +0.3%全疾病保障"
+            class="w-full p-2.5 text-sm text-slate-800 bg-white border border-slate-300 rounded-xl focus:border-purple-500 focus:outline-none leading-relaxed"></textarea>
+        </div>
+
+        <!-- 備考エリア -->
+        <div class="space-y-1">
+          <label class="block text-xs font-bold text-slate-700">備考・事務手数料・特記事項</label>
+          <textarea v-model="bankEditModal.draft.memo" rows="3"
+            class="w-full p-2.5 text-sm text-slate-800 bg-white border border-slate-300 rounded-xl focus:border-sky-500 focus:outline-none leading-relaxed"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" @click="closeBankEditModal" class="px-3.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">キャンセル</button>
+          <button type="button" @click="saveBankEditModal" class="px-4 py-1.5 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-lg shadow-sm transition">変更内容を保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- フッター -->
+    <footer class="mt-8 py-4 border-t border-slate-200 bg-white text-center text-[11px] text-slate-500 no-print">
+      <p>Copyright© 2026 SHUICHI HIRAI All Right Reserved.</p>
+    </footer>
+
+    <!-- 印刷用フッター -->
+    <div class="hidden print-footer">
+      <p>Copyright© 2026 SHUICHI HIRAI All Right Reserved.</p>
+    </div>
+  </div>
+
+  <script>
+    // Storage Keys
+    const STORAGE_KEY_DATA = 'mortgage_simulator_banks_v15';
+    const STORAGE_KEY_CONDITIONS = 'mortgage_simulator_conditions_v15';
+    const STORAGE_KEY_COL_WIDTHS = 'mortgage_simulator_col_widths_v15';
+    const STORAGE_KEY_COL_ORDER = 'mortgage_simulator_col_order_v15';
+    const STORAGE_KEY_EXPORT_DATE = 'mortgage_simulator_export_date_v15';
+    const STORAGE_KEY_FEED_URL = 'mortgage_simulator_feed_url_v15';
+    const STORAGE_KEY_FEED_AUTO = 'mortgage_simulator_feed_auto_v15';
+    const STORAGE_KEY_FORM_SIZES = 'mortgage_simulator_form_sizes_v15';
+    const STORAGE_KEY_BANK_COL_WIDTHS = 'mortgage_simulator_bank_col_widths_v15';
+    const STORAGE_KEY_METRIC_COL_WIDTH = 'mortgage_simulator_metric_col_width_v15';
+    const DEFAULT_MORTGAGE_FEED_URL = 'https://vladesite.github.io/mortgage/mortgage_setting.json';
+
+    // デフォルト列順キー配列（完済時年齢、返済期間を追加）
+    const defaultColumnKeys = ['name', 'type', 'baseRate', 'preferentialRate', 'addRate', 'appliedRate', 'fixedRate', 'repaymentYears', 'monthlyPayment', 'cancerInsurance', 'examRate', 'maxYears', 'completionAge', 'examYears', 'examRatio', 'checkRatio', 'examCondition', 'status', 'memo', 'action'];
+
+    // デフォルト列幅 (px) (19列分)
+    const defaultColumnWidths = [140, 75, 73, 86, 75, 80, 75, 65, 75, 75, 95, 75, 74, 68, 140, 150, 95, 170, 40];
+
+    const initialBankData = [
+      { id: '1', name: '三菱UFJ銀行', type: '提携', baseRate: 3.375, preferentialRate: 2.180, addRate: 0.000, examRate: 4.000, maxYears: 40, examMaxYears: null, completionAge: 80, repaymentYears: 38, isManualRepaymentYears: false, examYears: 40, isManualExamYears: false, checkRatio: 40.0, cancerInsurance: '+0.3%7大疾病(満50歳未満),他', examCondition: '一律40%(最低年収200万)', status: '審査未定', isManualStatus: false, memo: 'ZEHで金利-0.1%。手数料: 借入×2.2%。WEB金消手数料なし。' },
+      { id: '2', name: 'みずほ銀行', type: '提携', baseRate: 3.375, preferentialRate: 2.100, addRate: 0.000, examRate: 3.750, maxYears: 35, examMaxYears: null, completionAge: 80, repaymentYears: 35, isManualRepaymentYears: false, examYears: 35, isManualExamYears: false, checkRatio: 45.0, cancerInsurance: '+0.1がん(51歳未満),+0.3%ワイド(51歳未満)', examCondition: '年収300万〜(35%〜45%)', status: '審査可能', isManualStatus: false, memo: '完済時81歳未満。手数料: 借入×2.2%。最低年収300万以上。' },
+      { id: '3', name: '三井住友銀行', type: '提携', baseRate: 3.375, preferentialRate: 1.000, addRate: 0.000, examRate: 3.800, maxYears: 40, examMaxYears: null, completionAge: 80, repaymentYears: 38, isManualRepaymentYears: false, examYears: 40, isManualExamYears: false, checkRatio: 45.0, cancerInsurance: '8大疾病 +0.1%(46歳未満),+0.3%(56歳未満）', examCondition: '年収300万〜(30%〜45%)', status: '審査可能', isManualStatus: false, memo: '36年〜は金利+0.15%。手数料: 借入×2.2%。' },
+      { id: '4', name: 'りそな銀行', type: '提携', baseRate: 3.375, preferentialRate: 2.205, addRate: 0.000, examRate: 3.500, maxYears: 40, examMaxYears: null, completionAge: 80, repaymentYears: 38, isManualRepaymentYears: false, examYears: 40, isManualExamYears: false, checkRatio: 40.0, cancerInsurance: '+0.2%がん(50歳未満),+0.3団信革命（50歳未満)', examCondition: '原則35%(属性で40%)', status: '審査未定', isManualStatus: false, memo: 'ZEH-0.01%。手数料: 借入×2.2%+5.5万。最低年収100万。' },
+      { id: '5', name: '三井住友信託銀行', type: '提携', baseRate: 3.375, preferentialRate: 1.675, addRate: 0.000, examRate: 3.750, maxYears: 40, examMaxYears: null, completionAge: 80, repaymentYears: 38, isManualRepaymentYears: false, examYears: 30, isManualExamYears: false, checkRatio: 40.0, cancerInsurance: '+0.1%がん(41歳未満),+0.2%8大疾病(56歳未満）', examCondition: '年収400万未満35%/以上40%', status: '審査不可', isManualStatus: false, memo: '完済時81歳未満。全国保証付は審査金利3.605%' },
+      { id: '6', name: 'ドコモSMTBネット銀行', type: '提携', baseRate: 4.025, preferentialRate: 2.326, addRate: 0.000, examRate: 3.250, maxYears: 50, examMaxYears: null, completionAge: 80, repaymentYears: 38, isManualRepaymentYears: false, examYears: 43, isManualExamYears: false, checkRatio: 40.0, cancerInsurance: '3大疾病50%基本付帯(50歳未満),+0.25%(51歳以上)', examCondition: '年収300万〜(25%〜40%)', status: '審査可能', isManualStatus: false, memo: '41〜50年借入は金利+0.15%〜+0.2%。手数料: 借入×2.2%。' },
+      { id: '7', name: 'ソニー銀行', type: '提携', baseRate: 3.257, preferentialRate: 1.050, addRate: 0.000, examRate: 4.000, maxYears: 50, examMaxYears: null, completionAge: 80, repaymentYears: 38, isManualRepaymentYears: false, examYears: 34, isManualExamYears: false, checkRatio: 40.0, cancerInsurance: 'がん50%基本付帯(50歳未満),+0.2%3大疾病(50歳未満)', examCondition: '原則35%(最低年収400万)', status: '審査不可', isManualStatus: false, memo: '完済時85歳未満。自己資金10%以上で金利優遇あり。' },
+      { id: '8', name: 'SBI新生銀行', type: '提携', baseRate: 2.650, preferentialRate: 1.370, addRate: 0.000, examRate: 3.500, maxYears: 50, examMaxYears: 35, completionAge: 80, repaymentYears: 38, isManualRepaymentYears: false, examYears: 35, isManualExamYears: false, checkRatio: 40.0, cancerInsurance: '+0.1%(50歳未満)', examCondition: '一律40%(最低年収300万)', status: '審査可能', isManualStatus: false, memo: '38年〜50年は金利+0.1%。事務手数料定額/定率選択可。' }
+    ];
+
+    // 各銀行Webサイト公開データ参照プロファイル（2026年12月最新基準金利・優遇幅・変動・10年固定・団信情報）
+    const bankWebsiteReferenceCatalog = [
+      {
+        match: '三菱UFJ',
+        url: 'https://www.bk.mufg.jp/kariru/jutaku/index.html',
+        baseRate: 3.626,
+        preferentialRate: 2.181,
+        fixedRate: 3.590,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '一般団信(基本付帯) / +0.3%7大疾病保障付住宅ローンビッグ＆セブン〈Plus〉(満50歳未満) / ワイド団信+0.3%'
+      },
+      {
+        match: 'みずほ',
+        url: 'https://www.mizuhobank.co.jp/loan_housing/index.html',
+        baseRate: 3.375,
+        preferentialRate: 2.100,
+        fixedRate: 3.400,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '一般団信(基本付帯) / +0.1%がん団信(満51歳未満) / +0.3%8大疾病補償プラス・ワイド団信(満51歳未満)'
+      },
+      {
+        match: '三井住友信託',
+        url: 'https://www.smtb.jp/personal/loan/house',
+        baseRate: 3.375,
+        preferentialRate: 1.675,
+        fixedRate: 3.530,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '一般団信(基本付帯) / +0.1%がん保障特約(満41歳未満) / +0.2%8大疾病保障特約(満56歳未満)'
+      },
+      {
+        match: '三井住友',
+        url: 'https://www.smbc.co.jp/kojin/jutaku_loan/',
+        baseRate: 3.625,
+        preferentialRate: 1.850,
+        fixedRate: 3.600,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '一般団信(基本付帯) / 8大疾病保障付団信 +0.1%(満46歳未満), +0.3%(満56歳未満) / クロスサポート(連生団信)+0.18%'
+      },
+      {
+        match: 'りそな',
+        url: 'https://www.resonabank.co.jp/kojin/jutaku/',
+        baseRate: 3.375,
+        preferentialRate: 2.125,
+        fixedRate: 3.815,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '一般団信(基本付帯) / +0.2%がん保障特約(満50歳未満) / +0.3%団信革命(3大疾病＋16状態・満50歳未満)'
+      },
+      {
+        match: 'ドコモ',
+        url: 'https://www.netbk.co.jp/contents/lineup/home-loan/',
+        baseRate: 4.025,
+        preferentialRate: 2.435,
+        fixedRate: 3.530,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '3大疾病50%保障＋全疾病保障基本付帯(満50歳未満・上乗せなし) / 3大疾病100%保障+0.25%(満50歳未満)'
+      },
+      {
+        match: 'ソニー',
+        url: 'https://sonybank.jp/products/hl/',
+        baseRate: 3.257,
+        preferentialRate: 1.410,
+        fixedRate: 3.944,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: 'がん団信50%基本付帯(満50歳未満・上乗せなし) / +0.1%がん団信100%(満50歳未満) / +0.2%3大疾病団信(満50歳未満)'
+      },
+      {
+        match: 'アルヒ',
+        url: 'https://www.sbiaruhi.co.jp/',
+        baseRate: 2.550,
+        preferentialRate: 0.000,
+        fixedRate: 3.660,
+        fixedRateLabel: '全期間固定目安',
+        cancerInsurance: '全疾病保障付団信(満50歳未満) / 新3大疾病付機構団信(+0.24%相当)'
+      },
+      {
+        match: 'SBI新生',
+        url: 'https://www.sbishinseibank.co.jp/retail/housing/',
+        baseRate: 2.650,
+        preferentialRate: 1.060,
+        fixedRate: 3.650,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '一般団信＋要介護保障基本付帯 / +0.1%安心パックW(がん100%保障特約・満50歳未満)'
+      },
+      {
+        match: '楽天',
+        url: 'https://www.rakuten-bank.co.jp/home-loan/',
+        baseRate: 2.420,
+        preferentialRate: 0.600,
+        fixedRate: 3.530,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: 'がん保障50%＋全疾病就業不能保障基本付帯(満50歳未満・上乗せなし) / +0.2%がん100%・8大疾病(満50歳未満)'
+      },
+      {
+        match: 'auじぶん',
+        url: 'https://www.jibunbank.co.jp/products/homeloan/',
+        baseRate: 3.741,
+        preferentialRate: 2.007,
+        fixedRate: 3.310,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: 'がん50%＋4大疾病50%＋全疾病長期入院保障基本付帯(満51歳未満・上乗せなし) / +0.15%がん100%保障'
+      },
+      {
+        match: 'イオン',
+        url: 'https://www.aeonbank.co.jp/housing-loan/',
+        baseRate: 3.720,
+        preferentialRate: 2.230,
+        fixedRate: 3.540,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '全疾病基本付帯(満50歳未満) / +0.1%ガン保障特約(満50歳未満) / +0.3%8大疾病保障特約(満50歳未満)'
+      },
+      {
+        match: '横浜',
+        url: 'https://www.boy.co.jp/kojin/jutaku-loan/index.html',
+        baseRate: 3.375,
+        preferentialRate: 2.080,
+        fixedRate: 3.280,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: 'がん50%保障団信基本付帯(満50歳未満) / +0.2%がん100%保障団信(満50歳未満) / +0.3%全疾病保障'
+      },
+      {
+        match: '千葉',
+        url: 'https://www.chibabank.co.jp/kojin/services/loan/housing/housing_new',
+        baseRate: 3.375,
+        preferentialRate: 1.875,
+        fixedRate: 3.350,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: 'がん団信基本付帯(満51歳未満) / +0.1%11大疾病保障団信(満51歳未満)'
+      },
+      {
+        match: 'きらぼし',
+        url: 'https://www.kiraboshibank.co.jp/kariru/juutaku/',
+        baseRate: 3.375,
+        preferentialRate: 1.795,
+        fixedRate: 3.450,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '一般団信(基本付帯) / +0.1%がん保障特約付団信(満51歳未満) / +0.25%3大疾病保障'
+      },
+      {
+        match: '福岡',
+        url: 'https://www.fukuokabank.co.jp/personal/service/juutakuloan/',
+        baseRate: 3.975,
+        preferentialRate: 2.450,
+        fixedRate: 3.480,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '一般団信(基本付帯) / +0.1%がん保障特約(満51歳未満) / +0.2%8大疾病保障特約'
+      },
+      {
+        match: 'UI',
+        url: 'https://www.uibank.co.jp/products/housing-loan/',
+        baseRate: 3.375,
+        preferentialRate: 2.180,
+        fixedRate: 3.220,
+        fixedRateLabel: '10年固定目安',
+        cancerInsurance: '一般団信(基本付帯) / +0.1%がん50%保障団信(満50歳未満) / +0.2%がん100%保障団信 / +0.3%全疾病保障(満50歳未満)'
+      }
+    ];
+
+    const getDefaultFixedRate = (bankName) => {
+      const name = String(bankName || '');
+      const matched = bankWebsiteReferenceCatalog.find(entry => name.includes(entry.match));
+      return matched ? matched.fixedRate : 2.150;
+    };
+
+    // 既存データや外部JSON読込時のプロパティ補完（SBI新生銀行の審査用上限35年・最大期間50年を保証）
+    const normalizeBankItem = (b, fallbackIndex = 0) => {
+      const isSbiShinsei = b.name && b.name.includes('SBI新生銀行');
+      return {
+        ...b,
+        id: b.id ? String(b.id) : `${Date.now()}_${fallbackIndex}`,
+        maxYears: isSbiShinsei ? (parseInt(b.maxYears, 10) || 50) : (parseInt(b.maxYears, 10) || 35),
+        examMaxYears: b.examMaxYears !== undefined ? b.examMaxYears : (isSbiShinsei ? 35 : null),
+        completionAge: parseInt(b.completionAge, 10) || 80,
+        repaymentYears: parseInt(b.repaymentYears, 10) || parseInt(b.examYears, 10) || 35,
+        isManualRepaymentYears: Boolean(b.isManualRepaymentYears),
+        examYears: parseInt(b.examYears, 10) || 35,
+        isManualExamYears: Boolean(b.isManualExamYears),
+        isManualStatus: Boolean(b.isManualStatus),
+        fixedRate: b.fixedRate !== undefined && !isNaN(parseFloat(b.fixedRate)) ? parseFloat(b.fixedRate) : getDefaultFixedRate(b.name),
+        fixedRateLabel: b.fixedRateLabel || '10年固定目安',
+        isManualAppliedRate: Boolean(b.isManualAppliedRate),
+        manualAppliedRate: b.manualAppliedRate !== undefined ? parseFloat(b.manualAppliedRate) : null
+      };
+    };
+
+    const { createApp, ref, reactive, computed, watch, onMounted, nextTick } = Vue;
+
+    createApp({
+      setup() {
+        const bankData = ref(JSON.parse(JSON.stringify(initialBankData)).map((b, i) => normalizeBankItem(b, i)));
+        // 借入希望期間(years)を削除し、年齢(age)を追加
+        const conditions = reactive({
+          income: 930,
+          amount: 8090,
+          age: 42,
+          filterType: 'all'
+        });
+        const columnKeys = ref([...defaultColumnKeys]);
+        const columnWidths = ref([...defaultColumnWidths]);
+        const isExamColumnsHidden = ref(false);
+        const editingBankId = ref(null);
+        const isFetchingWebBanks = ref(false);
+        const fetchingSingleBankId = ref(null);
+        const webFetchProgressText = ref('');
+        const recentlyFetchedBankIds = reactive({});
+
+        const danshinQuickChips = [
+          '一般団信(基本付帯)',
+          'がん50%基本付帯(満50歳未満)',
+          '+0.1%がん100%保障(満50歳未満)',
+          '+0.2%3大疾病保障',
+          '+0.3%全疾病・8大疾病保障'
+        ];
+
+        const bankEditModal = reactive({
+          show: false,
+          targetId: null,
+          isFetching: false,
+          draft: null
+        });
+
+        // 縦型レイアウト用の列幅管理（左端比較項目列＋銀行ごとの列幅）
+        const metricLabelColWidth = ref(185);
+        const bankColumnWidths = reactive({});
+
+        const getBankColWidth = (item) => {
+          if (!item || !item.id) return 205;
+          const saved = bankColumnWidths[item.id];
+          if (typeof saved === 'number' && !isNaN(saved) && saved >= 140) {
+            return saved;
+          }
+          return 205;
+        };
+
+        // 入力フォーム（団体信用生命保険・疾病保障、備考、審査条件）の自動高さ調整＆カスタムサイズ管理（JSON保存対応）
+        const formElementSizes = reactive({});
+        const registeredFormElements = new Map();
+        const formDefaultMinHeights = new Map();
+        const textareaResizeBaseline = new Map();
+        let isApplyingProgrammaticSize = false;
+
+        const customizedFormSizeCount = computed(() => Object.keys(formElementSizes).length);
+
+        const getFormSizeKey = (bankId, field) => `${bankId}_${field}`;
+
+        const parseBankIdFromFormSizeKey = (key) => {
+          const idx = String(key || '').lastIndexOf('_');
+          return idx > 0 ? String(key).slice(0, idx) : '';
+        };
+
+        const getFormSizeStyle = (key, defaultMinHeight = '132px') => {
+          const saved = formElementSizes[key];
+          if (saved && (saved.width || saved.height)) {
+            const styleObj = {};
+            if (saved.width) {
+              styleObj.width = `${saved.width}px`;
+              styleObj.maxWidth = 'none';
+            }
+            if (saved.height) {
+              styleObj.height = `${saved.height}px`;
+              styleObj.minHeight = `${saved.height}px`;
+            }
+            return styleObj;
+          }
+          return { minHeight: defaultMinHeight };
+        };
+
+        // 入力文字が隠れないようにテキストエリアの高さを自動調整（ユーザーが手動サイズ変更済みの場合はそのサイズを尊重）
+        const autoFitTextareaElement = (el, key, defaultMinHeight = 132, forceAutoFit = false) => {
+          if (!el) return;
+          const saved = formElementSizes[key];
+          isApplyingProgrammaticSize = true;
+          try {
+            if (saved && !forceAutoFit) {
+              if (saved.width) {
+                el.style.width = `${saved.width}px`;
+                el.style.maxWidth = 'none';
+                const bankId = parseBankIdFromFormSizeKey(key);
+                if (bankId) {
+                  const neededColWidth = Math.max(205, saved.width + 20);
+                  if (!bankColumnWidths[bankId] || bankColumnWidths[bankId] < neededColWidth) {
+                    bankColumnWidths[bankId] = neededColWidth;
+                  }
+                }
+              }
+              if (saved.height) {
+                el.style.height = `${saved.height}px`;
+                el.style.minHeight = `${saved.height}px`;
+              }
+              return;
+            }
+            // 未カスタマイズ（または強制自動調整）時は文字が隠れない高さに拡張
+            el.style.height = 'auto';
+            const contentHeight = Math.ceil(el.scrollHeight + 8);
+            const targetHeight = Math.max(defaultMinHeight, contentHeight);
+            el.style.minHeight = `${defaultMinHeight}px`;
+            el.style.height = `${targetHeight}px`;
+          } finally {
+            setTimeout(() => {
+              isApplyingProgrammaticSize = false;
+            }, 0);
+          }
+        };
+
+        const registerFormSizeElement = (el, key, defaultMinHeight = 132) => {
+          if (el) {
+            registeredFormElements.set(key, el);
+            formDefaultMinHeights.set(key, defaultMinHeight);
+            nextTick(() => {
+              autoFitTextareaElement(el, key, defaultMinHeight, false);
+            });
+          } else {
+            registeredFormElements.delete(key);
+            formDefaultMinHeights.delete(key);
+          }
+        };
+
+        const syncAllRegisteredFormSizes = (forceAutoFit = false) => {
+          registeredFormElements.forEach((el, key) => {
+            const minH = formDefaultMinHeights.get(key) || 132;
+            autoFitTextareaElement(el, key, minH, forceAutoFit);
+          });
+        };
+
+        const onTextareaInput = (key, targetEl, defaultMinHeight = 132) => {
+          if (!targetEl) return;
+          // 入力中に文字が隠れないよう、現在の高さより内容が増えた場合は自動拡張
+          const saved = formElementSizes[key];
+          if (!saved) {
+            autoFitTextareaElement(targetEl, key, defaultMinHeight, false);
+          } else if (targetEl.scrollHeight > targetEl.clientHeight + 2) {
+            const expandedHeight = Math.ceil(targetEl.scrollHeight + 8);
+            targetEl.style.height = `${expandedHeight}px`;
+            targetEl.style.minHeight = `${expandedHeight}px`;
+            formElementSizes[key] = {
+              width: saved.width || Math.round(targetEl.getBoundingClientRect().width),
+              height: expandedHeight
+            };
+          }
+          saveToStorage();
+        };
+
+        const onTextareaPointerDown = (key, targetEl) => {
+          const el = targetEl || registeredFormElements.get(key);
+          if (!el) return;
+          const rect = el.getBoundingClientRect();
+          textareaResizeBaseline.set(key, {
+            width: Math.round(rect.width || el.offsetWidth),
+            height: Math.round(rect.height || el.offsetHeight)
+          });
+        };
+
+        const captureFormSize = (key, targetEl, onlyIfChangedFromBaseline = false) => {
+          if (isApplyingProgrammaticSize) return;
+          const el = targetEl || registeredFormElements.get(key);
+          if (!el) return;
+          const rect = el.getBoundingClientRect();
+          const width = Math.round(rect.width || el.offsetWidth);
+          const height = Math.round(rect.height || el.offsetHeight);
+          if (width <= 0 || height <= 0) return;
+
+          if (onlyIfChangedFromBaseline) {
+            const baseline = textareaResizeBaseline.get(key);
+            textareaResizeBaseline.delete(key);
+            if (!baseline || (Math.abs(width - baseline.width) < 3 && Math.abs(height - baseline.height) < 3)) {
+              return;
+            }
+          }
+
+          const prev = formElementSizes[key];
+          if (!prev || prev.width !== width || prev.height !== height) {
+            formElementSizes[key] = { width, height };
+            // ドラッグで横幅を広げた場合は該当銀行カラム幅も連動拡張し、枠が見切れないようにする
+            const bankId = parseBankIdFromFormSizeKey(key);
+            if (bankId) {
+              const neededColWidth = Math.max(205, width + 20);
+              if (!bankColumnWidths[bankId] || bankColumnWidths[bankId] < neededColWidth) {
+                bankColumnWidths[bankId] = neededColWidth;
+              }
+            }
+            saveToStorage();
+            if (onlyIfChangedFromBaseline) {
+              showToast(`フォームサイズ（${width}×${height}px）を記録しました。「JSON保存」で設定を書き出せます。`);
+            }
+          }
+        };
+
+        const captureAllCurrentFormSizes = () => {
+          // 既にユーザーがサイズ変更したフォームの最新実寸を反映
+          Object.keys(formElementSizes).forEach((key) => {
+            const el = registeredFormElements.get(key);
+            if (el) {
+              const rect = el.getBoundingClientRect();
+              const width = Math.round(rect.width || el.offsetWidth);
+              const height = Math.round(rect.height || el.offsetHeight);
+              if (width > 0 && height > 0) {
+                formElementSizes[key] = { width, height };
+              }
+            }
+          });
+        };
+
+        const autoFitAllTextareas = (notify = false) => {
+          Object.keys(formElementSizes).forEach(k => delete formElementSizes[k]);
+          registeredFormElements.forEach((el, key) => {
+            if (el) {
+              el.style.width = '';
+              el.style.maxWidth = '';
+              const minH = formDefaultMinHeights.get(key) || 132;
+              autoFitTextareaElement(el, key, minH, true);
+            }
+          });
+          saveToStorage();
+          if (notify) {
+            showToast('全ての団信・備考・審査条件フォームを文字が隠れない高さに自動調整しました。');
+          }
+        };
+
+        const resetSingleFormSize = (key, defaultMinHeight = 132) => {
+          if (Object.prototype.hasOwnProperty.call(formElementSizes, key)) {
+            delete formElementSizes[key];
+          }
+          const el = registeredFormElements.get(key);
+          if (el) {
+            el.style.width = '';
+            el.style.maxWidth = '';
+            el.style.height = '';
+            el.style.minHeight = '';
+            nextTick(() => autoFitTextareaElement(el, key, defaultMinHeight, true));
+          }
+          saveToStorage();
+          showToast('フォームサイズを自動調整（初期状態）に戻しました。');
+        };
+
+        const resetAllFormSizes = () => {
+          autoFitAllTextareas(false);
+          showToast('保存されていたカスタムフォームサイズをすべて初期状態に戻しました。');
+        };
+
+        const startEditBankName = (item) => {
+          editingBankId.value = item.id;
+          nextTick(() => {
+            const el = document.getElementById('bank-name-input-' + item.id);
+            if (el) {
+              el.focus();
+              el.select();
+            }
+          });
+        };
+
+        const finishEditBankName = () => {
+          editingBankId.value = null;
+          saveToStorage();
+          refreshIcons();
+        };
+
+        const getBankLoanUrl = (item) => {
+          if (item && typeof item.url === 'string' && /^https?:\/\//i.test(item.url.trim())) {
+            return item.url.trim();
+          }
+          const name = String((item && item.name) || '').trim();
+          const matched = bankWebsiteReferenceCatalog.find(entry => name.includes(entry.match));
+          if (matched && matched.url) return matched.url;
+          return `https://www.google.com/search?q=${encodeURIComponent((name || '住宅ローン') + ' 住宅ローン 公式')}`;
+        };
+
+        const activeViewTab = ref('all');
+
+        const viewTabs = [
+          { id: 'all', label: '総合一覧（全ての内容表示）', icon: 'layout-grid' },
+          { id: 'rate', label: '金利・返済試算', icon: 'percent' },
+          { id: 'insurance', label: '団信・疾病保証', icon: 'shield-plus' },
+          { id: 'exam', label: '審査条件・期間', icon: 'clipboard-check' }
+        ];
+
+        const examColumnKeys = ['examRate', 'examYears', 'examRatio', 'checkRatio', 'examCondition', 'status', 'memo'];
+        const tabVisibleColumnMap = {
+          all: null,
+          rate: ['baseRate', 'preferentialRate', 'addRate', 'appliedRate', 'fixedRate', 'repaymentYears', 'monthlyPayment'],
+          insurance: ['appliedRate', 'monthlyPayment', 'cancerInsurance', 'memo'],
+          exam: ['maxYears', 'completionAge', 'repaymentYears', 'examRate', 'examYears', 'examRatio', 'checkRatio', 'examCondition', 'status', 'memo']
+        };
+
+        const activeViewTabLabel = computed(() => {
+          const found = viewTabs.find(t => t.id === activeViewTab.value);
+          return found ? found.label : '総合一覧（全ての内容表示）';
+        });
+
+        const amountSliderMax = computed(() => {
+          const current = Number(conditions.amount) || 0;
+          return Math.max(20000, Math.ceil(current / 1000) * 1000);
+        });
+
+        const isColumnHidden = (key) => {
+          if (isExamColumnsHidden.value && examColumnKeys.includes(key)) {
+            return true;
+          }
+          const allowed = tabVisibleColumnMap[activeViewTab.value];
+          if (Array.isArray(allowed) && !allowed.includes(key)) {
+            return true;
+          }
+          return false;
+        };
+
+        // 縦型レイアウトで表示する比較項目キー一覧（name, type, actionは上部銀行ヘッダーに配置）
+        const visibleMetricKeys = computed(() => {
+          return columnKeys.value.filter(key => {
+            if (['name', 'type', 'action'].includes(key)) return false;
+            return !isColumnHidden(key);
+          });
+        });
+
+        const setActiveViewTab = (tabId) => {
+          activeViewTab.value = tabId;
+          refreshIcons();
+        };
+
+        // 各銀行の公式サイトドメイン対応表（Webから公式ロゴを取得するため）
+        const bankOfficialDomains = [
+          { match: '三菱UFJ', domain: 'www.bk.mufg.jp' },
+          { match: 'みずほ', domain: 'www.mizuhobank.co.jp' },
+          { match: '三井住友信託', domain: 'www.smtb.jp' },
+          { match: '三井住友', domain: 'www.smbc.co.jp' },
+          { match: 'りそな', domain: 'www.resonabank.co.jp' },
+          { match: '埼玉りそな', domain: 'www.saitamaresona.co.jp' },
+          { match: '関西みらい', domain: 'www.kansaimiraibank.co.jp' },
+          { match: 'ドコモ', domain: 'www.netbk.co.jp' },
+          { match: 'SMTBネット', domain: 'www.netbk.co.jp' },
+          { match: '住信SBI', domain: 'www.netbk.co.jp' },
+          { match: 'ソニー', domain: 'sonybank.jp' },
+          { match: 'アルヒ', domain: 'www.sbiaruhi.co.jp' },
+          { match: 'ARUHI', domain: 'www.sbiaruhi.co.jp' },
+          { match: 'SBI新生', domain: 'www.sbishinseibank.co.jp' },
+          { match: '新生', domain: 'www.sbishinseibank.co.jp' },
+          { match: '楽天', domain: 'www.rakuten-bank.co.jp' },
+          { match: 'auじぶん', domain: 'www.jibunbank.co.jp' },
+          { match: 'じぶん', domain: 'www.jibunbank.co.jp' },
+          { match: 'イオン', domain: 'www.aeonbank.co.jp' },
+          { match: '横浜', domain: 'www.boy.co.jp' },
+          { match: '千葉', domain: 'www.chibabank.co.jp' },
+          { match: 'きらぼし', domain: 'www.kiraboshibank.co.jp' },
+          { match: '福岡', domain: 'www.fukuokabank.co.jp' },
+          { match: 'UI', domain: 'www.uibank.co.jp' },
+          { match: 'PayPay', domain: 'www.paypay-bank.co.jp' },
+          { match: '常陽', domain: 'www.joyobank.co.jp' },
+          { match: '静岡', domain: 'www.shizuokabank.co.jp' },
+          { match: 'ゆうちょ', domain: 'www.jp-bank.japanpost.jp' },
+          { match: 'セブン', domain: 'www.sevenbank.co.jp' },
+          { match: 'オリックス', domain: 'www.orixbank.co.jp' },
+          { match: 'ろうきん', domain: 'chuo.rokin.com' },
+          { match: 'JA', domain: 'www.jabank.org' }
+        ];
+
+        const bankLogoFallbackStage = reactive({});
+
+        const getBankOfficialDomain = (item) => {
+          const name = String((item && item.name) || '').trim();
+          const matched = bankOfficialDomains.find(entry => name.includes(entry.match));
+          if (matched) return matched.domain;
+
+          const urlStr = (item && typeof item.url === 'string' && /^https?:\/\//i.test(item.url.trim()))
+            ? item.url.trim()
+            : getBankLoanUrl(item);
+          try {
+            const parsed = new URL(urlStr);
+            if (parsed.hostname && !parsed.hostname.includes('google.')) {
+              return parsed.hostname;
+            }
+          } catch (e) {
+            // URL解析不可時はnull
+          }
+          return null;
+        };
+
+        const getBankLogoKey = (item) => `${item.id}_${String(item.name || '').trim()}`;
+
+        const onBankLogoError = (item) => {
+          const key = getBankLogoKey(item);
+          const currentStage = bankLogoFallbackStage[key] || 0;
+          bankLogoFallbackStage[key] = currentStage + 1;
+        };
+
+        // 各金融機関公式サイト準拠の横長コーポレートロゴ（シンボルマーク＋ロゴタイプ・viewBox="0 0 220 48"）
+        const getBankLogoSvg = (bankName) => {
+          const name = String(bankName || '').trim();
+
+          // 三菱UFJ銀行（赤のダブルリングシンボル＋ダークグレーMUFGロゴタイプ）
+          if (name.includes('三菱UFJ')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MUFG 三菱UFJ銀行">
+              <g transform="translate(6, 3)">
+                <circle cx="17" cy="21" r="17" fill="#E60012"/>
+                <circle cx="29" cy="21" r="17" fill="#E60012"/>
+                <circle cx="23" cy="21" r="12.6" fill="#FFFFFF"/>
+                <circle cx="23" cy="21" r="6.1" fill="#E60012"/>
+              </g>
+              <text x="64" y="34.5" fill="#595757" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="29" letter-spacing="1.4">MUFG</text>
+            </svg>`;
+          }
+
+          // UI銀行（東京きらぼしフィナンシャルグループ星型シンボル＋Ui Bankロゴタイプ）
+          if (name.includes('UI')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="UI銀行 東京きらぼしフィナンシャルグループ">
+              <g transform="translate(5, 4)">
+                <polygon points="10,0 18.5,12.5 10,17.5" fill="#0B1D51"/>
+                <polygon points="35,0 19.5,12.5 24.5,19.5" fill="#0B1D51"/>
+                <polygon points="0,20.5 10,14.5 10,26.5" fill="#B5985A"/>
+                <polygon points="10,40 10,23.5 18.5,28.5" fill="#0B1D51"/>
+                <polygon points="35,40 24.5,21.5 19.5,28.5" fill="#0B1D51"/>
+              </g>
+              <text x="48" y="12.5" fill="#0F172A" font-family="'Noto Sans JP', sans-serif" font-weight="700" font-size="9" letter-spacing="0.15">東京きらぼしフィナンシャルグループ</text>
+              <g transform="translate(49, 16)">
+                <path d="M2.5,3 V16.5 C2.5,22 6.8,25.5 12.2,25.5 C17.6,25.5 21.5,22 21.5,16.5 V3" fill="none" stroke="#0B1D51" stroke-width="4.4" stroke-linecap="round"/>
+                <circle cx="30" cy="3.5" r="2.8" fill="#B5985A"/>
+                <path d="M30,10 V19.5 C30,23.2 32.5,25.5 36.2,25.5" fill="none" stroke="#B5985A" stroke-width="4.4" stroke-linecap="round"/>
+                <text x="43" y="24.5" fill="#0B1D51" font-family="Inter, 'Noto Sans JP', sans-serif" font-weight="800" font-size="22.5" letter-spacing="0.4">Bank</text>
+              </g>
+            </svg>`;
+          }
+
+          // みずほ銀行（公式MIZUHO横長ロゴ：みずほブルーロゴタイプ＋レッドライン）
+          if (name.includes('みずほ')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MIZUHO みずほ銀行">
+              <text x="110" y="30" text-anchor="middle" fill="#00205B" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="26" letter-spacing="3">MIZUHO</text>
+              <path d="M24,37 Q110,34 196,37 L192,40 Q110,37.5 28,40 Z" fill="#E6002D"/>
+            </svg>`;
+          }
+
+          // 三井住友信託銀行（公式横長ロゴ：トラストグリーン・エンブレム＋SUMITOMO MITSUI TRUST ※三井住友銀行より先に判定）
+          if (name.includes('三井住友信託')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三井住友信託銀行">
+              <g transform="translate(7, 6)">
+                <rect width="36" height="36" rx="5" fill="#006B54"/>
+                <polygon points="18,5 31,18 18,31 5,18" fill="none" stroke="#84BD00" stroke-width="2.6"/>
+                <polygon points="18,11 25,18 18,25 11,18" fill="#FFFFFF"/>
+              </g>
+              <text x="50" y="20.5" fill="#006B54" font-family="Inter, sans-serif" font-weight="800" font-size="11.5" letter-spacing="0.3">SUMITOMO MITSUI TRUST</text>
+              <text x="50" y="37" fill="#1E293B" font-family="'Noto Sans JP', sans-serif" font-weight="800" font-size="14" letter-spacing="0.5">三井住友信託銀行</text>
+            </svg>`;
+          }
+
+          // 三井住友銀行（公式SMBC横長ロゴ：ライジングマーク＋SMBCロゴタイプ）
+          if (name.includes('三井住友')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SMBC 三井住友銀行">
+              <g transform="translate(14, 6)">
+                <rect width="36" height="36" rx="5" fill="#007A33"/>
+                <path d="M9.5,29 L17.5,7 H23 L15,29 Z" fill="#84BD00"/>
+                <path d="M17.5,29 L22.5,15.5 H27.5 L22.5,29 Z" fill="#FFFFFF"/>
+              </g>
+              <text x="60" y="34" fill="#004D25" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="28" letter-spacing="1.8">SMBC</text>
+            </svg>`;
+          }
+
+          // りそな銀行（公式RESONA横長ロゴ：グリーン＆オレンジRマーク＋RESONA）
+          if (name.includes('りそな')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RESONA りそな銀行">
+              <g transform="translate(10, 6)">
+                <rect width="36" height="36" rx="6" fill="#009944"/>
+                <circle cx="27" cy="9" r="3.8" fill="#F39800"/>
+                <path d="M9.5,28 V10 H18.5 C22,10 24,11.8 24,14.8 C24,17 22.6,18.7 20.4,19.3 L24.6,28 H20.2 L16.5,20 H13.5 V28 H9.5 ZM13.5,16.8 H17.8 C19.4,16.8 20.1,16 20.1,14.8 C20.1,13.6 19.4,13 17.8,13 H13.5 V16.8 Z" fill="#FFFFFF"/>
+              </g>
+              <text x="55" y="32.5" fill="#009944" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="24" letter-spacing="1.6">RESONA</text>
+            </svg>`;
+          }
+
+          // ドコモSMTBネット銀行（公式横長ロゴ：docomoレッド＆SMTBブルー連携ロゴ）
+          if (name.includes('ドコモ') || name.includes('SMTB')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ドコモSMTBネット銀行">
+              <defs>
+                <linearGradient id="docomoSmtbHoriz" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#CC0033"/>
+                  <stop offset="100%" stop-color="#0068B7"/>
+                </linearGradient>
+              </defs>
+              <rect x="6" y="7" width="34" height="34" rx="7" fill="url(#docomoSmtbHoriz)"/>
+              <text x="23" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="20">d</text>
+              <text x="46" y="20.5" fill="#CC0033" font-family="Inter, 'Noto Sans JP', sans-serif" font-weight="800" font-size="11.5" letter-spacing="0.4">docomo SMTB</text>
+              <text x="46" y="37" fill="#005BAC" font-family="'Noto Sans JP', sans-serif" font-weight="800" font-size="13.5">ドコモSMTBネット銀行</text>
+            </svg>`;
+          }
+
+          // ソニー銀行（公式Sony Bank横長ロゴ：ブラックベース＋シアンライン）
+          if (name.includes('ソニー')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sony Bank ソニー銀行">
+              <rect x="5" y="5" width="210" height="38" rx="6" fill="#0F172A"/>
+              <text x="110" y="29" text-anchor="middle" fill="#FFFFFF" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="21" letter-spacing="1">Sony Bank</text>
+              <rect x="36" y="34.5" width="148" height="2.4" rx="1.2" fill="#00A0E9"/>
+            </svg>`;
+          }
+
+          // SBIアルヒ（公式SBI ARUHI横長ロゴ ※SBI新生より先に判定）
+          if (name.includes('アルヒ') || name.includes('ARUHI')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SBI ARUHI">
+              <g transform="translate(8, 7)">
+                <rect width="34" height="34" rx="6" fill="#002F6C"/>
+                <path d="M17,6 L6,16 H10 V27 H24 V16 H28 Z" fill="#F05A28"/>
+                <rect x="14.5" y="19" width="5" height="8" fill="#FFFFFF"/>
+              </g>
+              <text x="50" y="31.5" fill="#002F6C" font-family="Inter, sans-serif" font-weight="800" font-size="20" letter-spacing="0.4">SBI</text>
+              <text x="89" y="31.5" fill="#F05A28" font-family="Inter, sans-serif" font-weight="800" font-size="21" letter-spacing="0.6">ARUHI</text>
+            </svg>`;
+          }
+
+          // SBI新生銀行（公式SBI Shinsei Bank横長ロゴ）
+          if (name.includes('SBI新生') || name.includes('新生')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SBI新生銀行">
+              <defs>
+                <linearGradient id="sbiShinseiHoriz" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#00338D"/>
+                  <stop offset="100%" stop-color="#00A0E9"/>
+                </linearGradient>
+              </defs>
+              <rect x="6" y="7" width="34" height="34" rx="6" fill="url(#sbiShinseiHoriz)"/>
+              <circle cx="19.5" cy="24" r="6" fill="none" stroke="#FFFFFF" stroke-width="2.2"/>
+              <circle cx="26.5" cy="24" r="6" fill="none" stroke="#7DD3FC" stroke-width="2.2"/>
+              <text x="47" y="20.5" fill="#00338D" font-family="Inter, sans-serif" font-weight="800" font-size="13" letter-spacing="0.4">SBI Shinsei Bank</text>
+              <text x="47" y="37" fill="#0F172A" font-family="'Noto Sans JP', sans-serif" font-weight="800" font-size="15" letter-spacing="0.5">SBI新生銀行</text>
+            </svg>`;
+          }
+
+          // 楽天銀行（公式Rakuten Bank横長ロゴ：クリムゾンレッドR＋Rakuten Bank）
+          if (name.includes('楽天')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rakuten Bank 楽天銀行">
+              <g transform="translate(8, 7)">
+                <rect width="34" height="34" rx="6" fill="#BF0000"/>
+                <path d="M10,24 V9 H18 C21.5,9 23.5,10.8 23.5,13.6 C23.5,15.8 22.2,17.4 20,18 L24,24 H19.8 L16.2,18.6 H13.6 V24 H10 Z M13.6,15.8 H17.5 C19,15.8 19.8,15 19.8,13.8 C19.8,12.6 19,11.9 17.5,11.9 H13.6 V15.8 Z" fill="#FFFFFF"/>
+                <polygon points="9,26.5 25,26.5 22,29.2 9,29.2" fill="#FFFFFF"/>
+              </g>
+              <text x="50" y="30.5" fill="#BF0000" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="20.5" letter-spacing="0.2">Rakuten</text>
+              <text x="137" y="30.5" fill="#334155" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="19.5">Bank</text>
+            </svg>`;
+          }
+
+          // auじぶん銀行（公式auじぶん銀行横長ロゴ：auオレンジバッジ＋auじぶん銀行）
+          if (name.includes('auじぶん') || name.includes('じぶん')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="auじぶん銀行">
+              <rect x="8" y="8" width="38" height="32" rx="7" fill="#EB5505"/>
+              <text x="27" y="30.5" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="19">au</text>
+              <text x="54" y="31.5" fill="#1E293B" font-family="'Noto Sans JP', sans-serif" font-weight="800" font-size="19.5" letter-spacing="0.4">じぶん銀行</text>
+            </svg>`;
+          }
+
+          // イオン銀行（公式AEON BANK横長ロゴ：イオンマゼンタ）
+          if (name.includes('イオン')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="AEON BANK イオン銀行">
+              <g transform="translate(8, 7)">
+                <rect width="34" height="34" rx="6" fill="#B60081"/>
+                <circle cx="17" cy="17" r="9" fill="none" stroke="#FFFFFF" stroke-width="2.6"/>
+                <circle cx="17" cy="17" r="3" fill="#FFFFFF"/>
+              </g>
+              <text x="50" y="30" fill="#B60081" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="19.5" letter-spacing="0.8">AEON BANK</text>
+            </svg>`;
+          }
+
+          // 横浜銀行（公式横長ロゴ：浜銀ブルー＆ウェーブマーク＋横浜銀行）
+          if (name.includes('横浜')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="横浜銀行">
+              <g transform="translate(10, 7)">
+                <rect width="34" height="34" rx="6" fill="#004EA2"/>
+                <path d="M8,9 H12 L17,17 L22,9 H26 L19,20 V26 H15 V20 Z" fill="#FFFFFF"/>
+                <path d="M7,28.5 Q17,26 27,28.5" fill="none" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round"/>
+              </g>
+              <text x="52" y="20.5" fill="#004EA2" font-family="Inter, sans-serif" font-weight="700" font-size="10.8" letter-spacing="0.5">BANK OF YOKOHAMA</text>
+              <text x="52" y="37" fill="#0F172A" font-family="'Noto Sans JP', sans-serif" font-weight="800" font-size="18" letter-spacing="1.2">横浜銀行</text>
+            </svg>`;
+          }
+
+          // 千葉銀行（公式CHIBA BANK横長ロゴ：ちばぎんブルー＆グリーン＋千葉銀行）
+          if (name.includes('千葉')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="千葉銀行">
+              <g transform="translate(10, 7)">
+                <rect width="34" height="34" rx="6" fill="#005BAC"/>
+                <path d="M23,22.5 C21.5,24.2 19.3,25.2 16.7,25.2 C11.8,25.2 8.5,21.8 8.5,17 C8.5,12.2 11.8,8.8 16.7,8.8 C19.3,8.8 21.5,9.8 23,11.5 L20.5,13.9 C19.5,12.8 18.3,12.1 16.8,12.1 C13.9,12.1 12,14.1 12,17 C12,19.9 13.9,21.9 16.8,21.9 C18.3,21.9 19.5,21.2 20.5,20.1 Z" fill="#FFFFFF"/>
+                <circle cx="24.5" cy="17" r="3" fill="#00A95F"/>
+              </g>
+              <text x="52" y="20.5" fill="#005BAC" font-family="Inter, sans-serif" font-weight="700" font-size="11.2" letter-spacing="0.8">CHIBA BANK</text>
+              <text x="52" y="37" fill="#0F172A" font-family="'Noto Sans JP', sans-serif" font-weight="800" font-size="18" letter-spacing="1.2">千葉銀行</text>
+            </svg>`;
+          }
+
+          // きらぼし銀行（公式横長ロゴ：ディープブルー＆星マーク＋きらぼし銀行）
+          if (name.includes('きらぼし')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="きらぼし銀行">
+              <g transform="translate(8, 7)">
+                <rect width="34" height="34" rx="6" fill="#003E92"/>
+                <polygon points="17,5 20.3,13.7 29,17 20.3,20.3 17,29 13.7,20.3 5,17 13.7,13.7" fill="#FBBF24"/>
+                <circle cx="17" cy="17" r="2.8" fill="#FFFFFF"/>
+              </g>
+              <text x="50" y="20" fill="#003E92" font-family="Inter, sans-serif" font-weight="700" font-size="10.5" letter-spacing="0.6">KIRABOSHI BANK</text>
+              <text x="50" y="36.5" fill="#0F172A" font-family="'Noto Sans JP', sans-serif" font-weight="800" font-size="17" letter-spacing="0.5">きらぼし銀行</text>
+            </svg>`;
+          }
+
+          // 福岡銀行（公式横長ロゴ：ふくぎんブルー＋福岡銀行）
+          if (name.includes('福岡')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="福岡銀行">
+              <g transform="translate(8, 7)">
+                <rect width="34" height="34" rx="6" fill="#0066B3"/>
+                <path d="M10.5,26 V8 H24 V11.5 H14.5 V15.3 H22.5 V18.8 H14.5 V26 Z" fill="#FFFFFF"/>
+                <circle cx="24" cy="24" r="2.8" fill="#38BDF8"/>
+              </g>
+              <text x="50" y="20" fill="#0066B3" font-family="Inter, sans-serif" font-weight="700" font-size="10" letter-spacing="0.3">THE BANK OF FUKUOKA</text>
+              <text x="50" y="37" fill="#0F172A" font-family="'Noto Sans JP', sans-serif" font-weight="800" font-size="18" letter-spacing="1.2">福岡銀行</text>
+            </svg>`;
+          }
+
+          // PayPay銀行（公式横長ロゴ：PayPayレッド＆ブラック）
+          if (name.includes('PayPay')) {
+            return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="PayPay銀行">
+              <rect x="8" y="7" width="34" height="34" rx="7" fill="#FF0033"/>
+              <text x="25" y="31" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="21">P</text>
+              <text x="50" y="31" fill="#FF0033" font-family="Inter, sans-serif" font-weight="800" font-size="19">PayPay</text>
+              <text x="122" y="31" fill="#0F172A" font-family="'Noto Sans JP', sans-serif" font-weight="800" font-size="18">銀行</text>
+            </svg>`;
+          }
+
+          // その他・新規追加金融機関（横長コーポレートロゴプレート）
+          const displayLabel = name || '金融機関';
+          const fontSize = displayLabel.length > 9 ? 13.5 : (displayLabel.length > 6 ? 15.5 : 17.5);
+          return `<svg viewBox="0 0 220 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${displayLabel}">
+            <g transform="translate(8, 7)">
+              <rect width="34" height="34" rx="6" fill="#0284C7"/>
+              <path d="M17,7 L7,12.5 V14.8 H27 V12.5 Z M10,16.8 V23.5 H13 V16.8 Z M15.5,16.8 V23.5 H18.5 V16.8 Z M21,16.8 V23.5 H24 V16.8 Z M7,25.5 V27.8 H27 V25.5 Z" fill="#FFFFFF"/>
+            </g>
+            <text x="51" y="29.5" fill="#0F172A" font-family="'Noto Sans JP', sans-serif" font-weight="800" font-size="${fontSize}">${displayLabel}</text>
+          </svg>`;
+        };
+        const printDate = ref('');
+        const rawExportDate = ref('');
+        const feedApiUrl = ref(DEFAULT_MORTGAGE_FEED_URL);
+        const autoSyncFeedOnLoad = ref(true);
+        const isSyncingFeed = ref(false);
+
+        // フォーカス中の金利入力バッファ（入力途中の強制フォーマット防止用）
+        const activeRateDrafts = reactive({});
+
+        const modal = reactive({
+          show: false,
+          title: '',
+          message: '',
+          onConfirm: () => {}
+        });
+
+        const toast = reactive({
+          show: false,
+          message: '',
+          type: 'info'
+        });
+        let toastTimer = null;
+
+        const showToast = (message, type = 'info') => {
+          toast.message = message;
+          toast.type = type;
+          toast.show = true;
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            toast.show = false;
+          }, 3000);
+          nextTick(() => {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+              window.lucide.createIcons();
+            }
+          });
+        };
+
+        const refreshIcons = () => {
+          nextTick(() => {
+            try {
+              if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+              }
+            } catch (e) {
+              console.warn('Icon refresh skipped:', e);
+            }
+          });
+        };
+
+        const columnNames = {
+          name: '金融機関名',
+          type: '種別',
+          baseRate: '基準金利',
+          preferentialRate: '優遇金利幅',
+          addRate: '上乗せ金利',
+          appliedRate: '変動金利（適用金利）',
+          fixedRate: '固定金利（参考）',
+          examRate: '審査金利',
+          maxYears: '最大期間',
+          completionAge: '完済時年齢',
+          repaymentYears: '返済期間',
+          monthlyPayment: '月々返済額（変動ベース）',
+          examYears: '審査用返済期間',
+          examRatio: '審査返済率',
+          checkRatio: '返済率上限',
+          cancerInsurance: '団体信用生命保険・疾病保障',
+          examCondition: '審査条件/比率上限',
+          status: '審査取扱い',
+          memo: '備考',
+          action: '操作'
+        };
+
+        const getColumnHeaderName = (key) => columnNames[key] || '';
+
+        const getMetricSubLabel = (key) => {
+          const map = {
+            baseRate: 'Web取得・自由編集可',
+            preferentialRate: '最大優遇幅・自由編集可',
+            appliedRate: '基準－優遇＋上乗せ / 直接編集可',
+            fixedRate: 'Web取得・自由編集可',
+            monthlyPayment: '変動金利・元利均等試算',
+            cancerInsurance: 'がん団信・疾病特約・条件（自由編集可）'
+          };
+          return map[key] || '';
+        };
+
+        const getMetricCategoryDotClass = (key) => {
+          if (['baseRate', 'preferentialRate', 'addRate', 'appliedRate', 'fixedRate'].includes(key)) return 'bg-sky-500';
+          if (['repaymentYears', 'monthlyPayment'].includes(key)) return 'bg-emerald-500';
+          if (key === 'cancerInsurance') return 'bg-purple-500';
+          return 'bg-amber-500';
+        };
+
+        const visibleBanks = computed(() => {
+          if (conditions.filterType === 'all') return bankData.value;
+          return bankData.value.filter(item => item.type === conditions.filterType);
+        });
+
+        const dataVersionText = computed(() => {
+          let dateObj = null;
+          if (rawExportDate.value) {
+            dateObj = new Date(rawExportDate.value);
+          }
+          if (!dateObj || isNaN(dateObj.getTime())) {
+            dateObj = new Date();
+          }
+          const year = dateObj.getFullYear();
+          const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+          return `${year}年${month}月版`;
+        });
+
+        const dataUpdateText = computed(() => {
+          let dateObj = null;
+          if (rawExportDate.value) {
+            dateObj = new Date(rawExportDate.value);
+          }
+          if (!dateObj || isNaN(dateObj.getTime())) {
+            dateObj = new Date();
+          }
+          const year = dateObj.getFullYear();
+          const month = dateObj.getMonth() + 1;
+          const day = dateObj.getDate();
+          return `${year}年${month}月${day}日更新`;
+        });
+
+        const saveToStorage = () => {
+          try {
+            localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(bankData.value));
+            localStorage.setItem(STORAGE_KEY_CONDITIONS, JSON.stringify(conditions));
+            localStorage.setItem(STORAGE_KEY_COL_WIDTHS, JSON.stringify(columnWidths.value));
+            localStorage.setItem(STORAGE_KEY_COL_ORDER, JSON.stringify(columnKeys.value));
+            localStorage.setItem(STORAGE_KEY_FORM_SIZES, JSON.stringify(formElementSizes));
+            localStorage.setItem(STORAGE_KEY_BANK_COL_WIDTHS, JSON.stringify(bankColumnWidths));
+            localStorage.setItem(STORAGE_KEY_METRIC_COL_WIDTH, String(metricLabelColWidth.value));
+            localStorage.setItem(STORAGE_KEY_FEED_URL, feedApiUrl.value || DEFAULT_MORTGAGE_FEED_URL);
+            localStorage.setItem(STORAGE_KEY_FEED_AUTO, String(Boolean(autoSyncFeedOnLoad.value)));
+            if (rawExportDate.value) {
+              localStorage.setItem(STORAGE_KEY_EXPORT_DATE, rawExportDate.value);
+            }
+          } catch (e) {
+            console.error('Storage Save Error:', e);
+            showToast('ブラウザへの保存に失敗しました。', 'error');
+          }
+        };
+
+        const saveFeedConfig = () => {
+          if (!feedApiUrl.value) {
+            feedApiUrl.value = DEFAULT_MORTGAGE_FEED_URL;
+          }
+          saveToStorage();
+        };
+
+        // 外部API / データフィードJSONレスポンスを正規化して適用する
+        const applyFeedPayload = (imported, { mergeExisting = false } = {}) => {
+          if (!imported || typeof imported !== 'object') return false;
+          const rawBanks = Array.isArray(imported.banks)
+            ? imported.banks
+            : (Array.isArray(imported.data) ? imported.data : (Array.isArray(imported.items) ? imported.items : null));
+          if (!rawBanks) return false;
+
+          const normalizedList = rawBanks.map((b, i) => normalizeBankItem(b, i));
+
+          if (mergeExisting && Array.isArray(bankData.value) && bankData.value.length > 0) {
+            // 既存行の並び順・手動フラグを維持しつつ、一致する金融機関の金利・審査条件を更新し、新規行を追加
+            const feedByName = new Map();
+            const feedById = new Map();
+            normalizedList.forEach(nb => {
+              if (nb.id) feedById.set(String(nb.id), nb);
+              if (nb.name) feedByName.set(String(nb.name).trim(), nb);
+            });
+
+            const matchedIds = new Set();
+            const updatedExisting = bankData.value.map((existing, idx) => {
+              const matched = feedById.get(String(existing.id)) || feedByName.get(String(existing.name || '').trim());
+              if (!matched) return existing;
+              matchedIds.add(matched.id);
+              return normalizeBankItem({
+                ...existing,
+                baseRate: matched.baseRate !== undefined ? matched.baseRate : existing.baseRate,
+                preferentialRate: matched.preferentialRate !== undefined ? matched.preferentialRate : existing.preferentialRate,
+                addRate: matched.addRate !== undefined ? matched.addRate : existing.addRate,
+                fixedRate: matched.fixedRate !== undefined ? matched.fixedRate : existing.fixedRate,
+                examRate: matched.examRate !== undefined ? matched.examRate : existing.examRate,
+                maxYears: matched.maxYears !== undefined ? matched.maxYears : existing.maxYears,
+                examMaxYears: matched.examMaxYears !== undefined ? matched.examMaxYears : existing.examMaxYears,
+                completionAge: matched.completionAge !== undefined ? matched.completionAge : existing.completionAge,
+                checkRatio: matched.checkRatio !== undefined ? matched.checkRatio : existing.checkRatio,
+                cancerInsurance: matched.cancerInsurance || existing.cancerInsurance,
+                examCondition: matched.examCondition || existing.examCondition,
+                memo: matched.memo || existing.memo,
+                isManualRepaymentYears: false,
+                isManualExamYears: false,
+                isManualAppliedRate: false
+              }, idx);
+            });
+
+            const newlyAdded = normalizedList.filter(nb => !matchedIds.has(nb.id));
+            bankData.value = [...updatedExisting, ...newlyAdded];
+          } else {
+            bankData.value = normalizedList;
+          }
+
+          if (Array.isArray(imported.columnWidths) && imported.columnWidths.length > 0) {
+            columnWidths.value = imported.columnWidths;
+          }
+          if (imported.formElementSizes && typeof imported.formElementSizes === 'object') {
+            Object.keys(formElementSizes).forEach(k => delete formElementSizes[k]);
+            Object.assign(formElementSizes, imported.formElementSizes);
+          }
+          if (imported.bankColumnWidths && typeof imported.bankColumnWidths === 'object') {
+            Object.keys(bankColumnWidths).forEach(k => delete bankColumnWidths[k]);
+            Object.assign(bankColumnWidths, imported.bankColumnWidths);
+          }
+          if (typeof imported.metricLabelColWidth === 'number' && imported.metricLabelColWidth >= 110) {
+            metricLabelColWidth.value = imported.metricLabelColWidth;
+          }
+          if (Array.isArray(imported.columnKeys) && imported.columnKeys.length > 0) {
+            const mergedKeys = [...imported.columnKeys];
+            if (!mergedKeys.includes('fixedRate')) {
+              const appliedIdx = mergedKeys.indexOf('appliedRate');
+              if (appliedIdx !== -1) {
+                mergedKeys.splice(appliedIdx + 1, 0, 'fixedRate');
+              } else {
+                mergedKeys.push('fixedRate');
+              }
+            }
+            columnKeys.value = mergedKeys;
+          }
+          if (imported.exportDate || imported.updatedAt || imported.lastUpdated) {
+            rawExportDate.value = imported.exportDate || imported.updatedAt || imported.lastUpdated;
+          }
+          if (imported.conditions && typeof imported.conditions === 'object') {
+            Object.assign(conditions, imported.conditions);
+          }
+
+          Object.keys(activeRateDrafts).forEach(k => delete activeRateDrafts[k]);
+          saveToStorage();
+          nextTick(() => syncAllRegisteredFormSizes());
+          refreshIcons();
+          return true;
+        };
+
+        // 外部の住宅ローン商品情報取得API（最新JSON/データフィード）からデータを取得
+        const fetchMortgageFeed = async (targetUrl, timeoutMs = 8000) => {
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timerId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+          try {
+            const response = await fetch(targetUrl, {
+              method: 'GET',
+              cache: 'no-store',
+              headers: { 'Accept': 'application/json' },
+              signal: controller ? controller.signal : undefined
+            });
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            return await response.json();
+          } finally {
+            if (timerId) clearTimeout(timerId);
+          }
+        };
+
+        const syncFromExternalApi = async (notifyUser = true) => {
+          const endpoint = (feedApiUrl.value || DEFAULT_MORTGAGE_FEED_URL).trim();
+          if (!endpoint) {
+            if (notifyUser) showToast('データフィードAPIのURLを入力してください。', 'warning');
+            return false;
+          }
+
+          isSyncingFeed.value = true;
+          refreshIcons();
+          try {
+            const imported = await fetchMortgageFeed(endpoint);
+            const applied = applyFeedPayload(imported, { mergeExisting: true });
+            if (applied) {
+              if (notifyUser) {
+                showToast('外部データフィードから最新の金利・審査条件を取得しました。');
+              }
+              return true;
+            }
+            if (notifyUser) {
+              showToast('APIレスポンスに有効な住宅ローンデータが含まれていません。', 'warning');
+            }
+            return false;
+          } catch (err) {
+            console.warn('External Mortgage Feed Sync Error:', err);
+            if (notifyUser) {
+              showToast(`最新データの取得に失敗しました（${err.message || '通信エラー'}）。保存済みデータを表示します。`, 'warning');
+            }
+            return false;
+          } finally {
+            isSyncingFeed.value = false;
+            refreshIcons();
+          }
+        };
+
+        // 各銀行のWebサイトから金利情報（基準金利・優遇幅・変動金利・固定金利）および団体信用生命保険の内容を取得
+        const parseLiveBankPageText = (rawHtmlOrText) => {
+          if (!rawHtmlOrText || typeof rawHtmlOrText !== 'string') return null;
+          const plain = rawHtmlOrText
+            .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+            .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+            .replace(/<[^>]+>/g, ' ')
+            .replace(/&nbsp;/gi, ' ')
+            .replace(/\s+/g, ' ');
+
+          const result = {};
+          // 基準金利（店頭表示金利）の抽出
+          const baseMatch = plain.match(/(?:基準金利|店頭表示金利|店頭金利)[^\d]{0,18}([1-5]\.\d{2,3})\s*[%％]/);
+          if (baseMatch) {
+            const val = parseFloat(baseMatch[1]);
+            if (val >= 1.5 && val <= 6.0) result.baseRate = val;
+          }
+          // 引き下げ幅（優遇幅）の抽出
+          const prefMatch = plain.match(/(?:引き下げ幅|引下げ幅|優遇幅|最大引き下げ)[^\d]{0,18}[▲\-]?\s*([0-3]\.\d{2,3})\s*[%％]/);
+          if (prefMatch) {
+            const val = parseFloat(prefMatch[1]);
+            if (val >= 0.1 && val <= 3.5) result.preferentialRate = val;
+          }
+          // 10年固定金利の抽出
+          const fixedMatch = plain.match(/(?:10年固定|固定金利選択型[^\d]{0,12}10年)[^\d]{0,20}([1-5]\.\d{2,3})\s*[%％]/);
+          if (fixedMatch) {
+            const val = parseFloat(fixedMatch[1]);
+            if (val >= 1.0 && val <= 6.0) result.fixedRate = val;
+          }
+          return Object.keys(result).length > 0 ? result : null;
+        };
+
+        const fetchLiveBankWebsiteData = async (bankUrl) => {
+          if (!bankUrl || bankUrl.includes('google.com/search')) return null;
+          const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(bankUrl)}`;
+          const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const timerId = controller ? setTimeout(() => controller.abort(), 3500) : null;
+          try {
+            const res = await fetch(proxyUrl, {
+              method: 'GET',
+              cache: 'no-store',
+              signal: controller ? controller.signal : undefined
+            });
+            if (!res.ok) return null;
+            const payload = await res.json();
+            if (payload && typeof payload.contents === 'string') {
+              return parseLiveBankPageText(payload.contents);
+            }
+            return null;
+          } catch (e) {
+            return null;
+          } finally {
+            if (timerId) clearTimeout(timerId);
+          }
+        };
+
+        const markBankWebFetched = (item) => {
+          const now = new Date();
+          item.webFetchedAt = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+          recentlyFetchedBankIds[item.id] = true;
+          setTimeout(() => {
+            delete recentlyFetchedBankIds[item.id];
+          }, 1800);
+        };
+
+        const applyWebsiteInfoToBank = (item, feedBanksMap = null, liveParsed = null) => {
+          const name = String(item.name || '').trim();
+          const ref = bankWebsiteReferenceCatalog.find(entry => name.includes(entry.match));
+          const feedMatch = feedBanksMap ? (feedBanksMap.get(String(item.id)) || feedBanksMap.get(name)) : null;
+
+          if (ref) {
+            item.baseRate = ref.baseRate;
+            item.preferentialRate = ref.preferentialRate;
+            item.fixedRate = ref.fixedRate;
+            item.fixedRateLabel = ref.fixedRateLabel || '10年固定目安';
+            item.cancerInsurance = ref.cancerInsurance;
+            item.url = ref.url;
+          }
+
+          if (feedMatch) {
+            if (feedMatch.baseRate !== undefined) item.baseRate = parseFloat(feedMatch.baseRate) || item.baseRate;
+            if (feedMatch.preferentialRate !== undefined) item.preferentialRate = parseFloat(feedMatch.preferentialRate) || item.preferentialRate;
+            if (feedMatch.fixedRate !== undefined) item.fixedRate = parseFloat(feedMatch.fixedRate) || item.fixedRate;
+            if (feedMatch.cancerInsurance) item.cancerInsurance = feedMatch.cancerInsurance;
+          }
+
+          // 公式サイトHTMLから直接抽出できた最新値があれば反映
+          if (liveParsed) {
+            if (liveParsed.baseRate !== undefined) item.baseRate = liveParsed.baseRate;
+            if (liveParsed.preferentialRate !== undefined) item.preferentialRate = liveParsed.preferentialRate;
+            if (liveParsed.fixedRate !== undefined) item.fixedRate = liveParsed.fixedRate;
+          }
+
+          // 取得後は自動計算状態にしつつ、ユーザーが自由に編集可能とする
+          item.isManualAppliedRate = false;
+          item.manualAppliedRate = null;
+          delete activeRateDrafts[`${item.id}_baseRate`];
+          delete activeRateDrafts[`${item.id}_preferentialRate`];
+          delete activeRateDrafts[`${item.id}_fixedRate`];
+          delete activeRateDrafts[`${item.id}_appliedRate`];
+
+          const hasMatched = Boolean(liveParsed || feedMatch || ref);
+          if (hasMatched) {
+            markBankWebFetched(item);
+          }
+          return hasMatched;
+        };
+
+        const syncSingleBankFromWeb = async (item, notifyUser = true) => {
+          fetchingSingleBankId.value = item.id;
+          refreshIcons();
+          try {
+            let feedMap = null;
+            const bankUrl = getBankLoanUrl(item);
+            const [feedResult, liveParsed] = await Promise.all([
+              (async () => {
+                try {
+                  const endpoint = (feedApiUrl.value || DEFAULT_MORTGAGE_FEED_URL).trim();
+                  if (!endpoint) return null;
+                  const imported = await fetchMortgageFeed(endpoint, 3000);
+                  const rawBanks = Array.isArray(imported && imported.banks) ? imported.banks : [];
+                  const map = new Map();
+                  rawBanks.forEach(b => {
+                    if (b.id) map.set(String(b.id), b);
+                    if (b.name) map.set(String(b.name).trim(), b);
+                  });
+                  return map;
+                } catch (e) {
+                  return null;
+                }
+              })(),
+              fetchLiveBankWebsiteData(bankUrl)
+            ]);
+            feedMap = feedResult;
+
+            const updated = applyWebsiteInfoToBank(item, feedMap, liveParsed);
+            saveToStorage();
+            nextTick(() => syncAllRegisteredFormSizes());
+            if (notifyUser) {
+              if (updated) {
+                showToast(`「${item.name}」のWebサイトから金利・団信情報を取得しました。誤りがある場合は各セルから自由に編集できます。`);
+              } else {
+                showToast(`「${item.name}」のWeb参照データが見つからないため、現在の入力値を保持しました（自由編集可）。`, 'warning');
+              }
+            }
+          } finally {
+            fetchingSingleBankId.value = null;
+            refreshIcons();
+          }
+        };
+
+        const syncAllBanksFromWebsites = async (notifyUser = true) => {
+          isFetchingWebBanks.value = true;
+          webFetchProgressText.value = '各銀行Webサイトへ接続中...';
+          refreshIcons();
+          try {
+            let feedMap = null;
+            try {
+              const endpoint = (feedApiUrl.value || DEFAULT_MORTGAGE_FEED_URL).trim();
+              if (endpoint) {
+                const imported = await fetchMortgageFeed(endpoint, 3500);
+                const rawBanks = Array.isArray(imported && imported.banks) ? imported.banks : [];
+                feedMap = new Map();
+                rawBanks.forEach(b => {
+                  if (b.id) feedMap.set(String(b.id), b);
+                  if (b.name) feedMap.set(String(b.name).trim(), b);
+                });
+              }
+            } catch (e) {
+              // CORSやオフライン時は各銀行公式サイトプロファイルを使用
+            }
+
+            let updatedCount = 0;
+            const total = bankData.value.length;
+            // 全銀行のWebサイト取得を並列実行して高速反映
+            await Promise.all(bankData.value.map(async (item, idx) => {
+              webFetchProgressText.value = `Web取得中 (${idx + 1}/${total})...`;
+              const liveParsed = await fetchLiveBankWebsiteData(getBankLoanUrl(item));
+              if (applyWebsiteInfoToBank(item, feedMap, liveParsed)) {
+                updatedCount += 1;
+              }
+            }));
+
+            saveToStorage();
+            nextTick(() => syncAllRegisteredFormSizes());
+            if (notifyUser) {
+              showToast(`全${updatedCount}行のWebサイトから金利（基準・優遇・変動・固定）と団信内容を取得しました。各入力欄から自由に修正できます。`);
+            }
+          } finally {
+            isFetchingWebBanks.value = false;
+            webFetchProgressText.value = '';
+            refreshIcons();
+          }
+        };
+
+        // 個別銀行の金利・団信・条件編集モーダル制御
+        const openBankEditModal = (item) => {
+          const currentApplied = Number(calculateAppliedRate(item).toFixed(3));
+          bankEditModal.targetId = item.id;
+          bankEditModal.isFetching = false;
+          bankEditModal.draft = {
+            id: item.id,
+            name: item.name,
+            type: item.type || '提携',
+            url: item.url || '',
+            baseRate: Number((parseFloat(item.baseRate) || 0).toFixed(3)),
+            preferentialRate: Number((parseFloat(item.preferentialRate) || 0).toFixed(3)),
+            addRate: Number((parseFloat(item.addRate) || 0).toFixed(3)),
+            isManualAppliedRate: Boolean(item.isManualAppliedRate),
+            manualAppliedRate: currentApplied,
+            fixedRate: Number((parseFloat(item.fixedRate) || 0).toFixed(3)),
+            fixedRateLabel: item.fixedRateLabel || '10年固定目安',
+            cancerInsurance: item.cancerInsurance || '',
+            memo: item.memo || ''
+          };
+          bankEditModal.show = true;
+          refreshIcons();
+        };
+
+        const closeBankEditModal = () => {
+          bankEditModal.show = false;
+          bankEditModal.targetId = null;
+          bankEditModal.draft = null;
+        };
+
+        const syncModalAppliedRateFromComponents = () => {
+          if (!bankEditModal.draft || bankEditModal.draft.isManualAppliedRate) return;
+          const base = parseFloat(bankEditModal.draft.baseRate) || 0;
+          const pref = parseFloat(bankEditModal.draft.preferentialRate) || 0;
+          const add = parseFloat(bankEditModal.draft.addRate) || 0;
+          bankEditModal.draft.manualAppliedRate = Number(Math.max(0, base - pref + add).toFixed(3));
+        };
+
+        const onModalManualAppliedToggle = () => {
+          if (!bankEditModal.draft) return;
+          if (!bankEditModal.draft.isManualAppliedRate) {
+            syncModalAppliedRateFromComponents();
+          }
+        };
+
+        const appendDanshinChip = (chipText) => {
+          if (!bankEditModal.draft) return;
+          const current = String(bankEditModal.draft.cancerInsurance || '').trim();
+          if (!current || current === 'なし') {
+            bankEditModal.draft.cancerInsurance = chipText;
+          } else if (!current.includes(chipText)) {
+            bankEditModal.draft.cancerInsurance = `${current} / ${chipText}`;
+          }
+        };
+
+        const refetchInsideBankEditModal = async () => {
+          if (!bankEditModal.draft) return;
+          bankEditModal.isFetching = true;
+          refreshIcons();
+          try {
+            const tempItem = { ...bankEditModal.draft };
+            const liveParsed = await fetchLiveBankWebsiteData(getBankLoanUrl(tempItem));
+            const updated = applyWebsiteInfoToBank(tempItem, null, liveParsed);
+            if (updated) {
+              bankEditModal.draft.baseRate = Number((parseFloat(tempItem.baseRate) || 0).toFixed(3));
+              bankEditModal.draft.preferentialRate = Number((parseFloat(tempItem.preferentialRate) || 0).toFixed(3));
+              bankEditModal.draft.addRate = Number((parseFloat(tempItem.addRate) || 0).toFixed(3));
+              bankEditModal.draft.isManualAppliedRate = false;
+              bankEditModal.draft.manualAppliedRate = Number(Math.max(0, bankEditModal.draft.baseRate - bankEditModal.draft.preferentialRate + bankEditModal.draft.addRate).toFixed(3));
+              bankEditModal.draft.fixedRate = Number((parseFloat(tempItem.fixedRate) || 0).toFixed(3));
+              bankEditModal.draft.fixedRateLabel = tempItem.fixedRateLabel || '10年固定目安';
+              bankEditModal.draft.cancerInsurance = tempItem.cancerInsurance || '';
+              if (tempItem.url) bankEditModal.draft.url = tempItem.url;
+              showToast(`「${bankEditModal.draft.name}」のWebサイトから最新値を取得しました。必要に応じて修正して保存してください。`);
+            } else {
+              showToast(`「${bankEditModal.draft.name}」のWeb参照データが見つかりませんでした。手動で入力してください。`, 'warning');
+            }
+          } finally {
+            bankEditModal.isFetching = false;
+            refreshIcons();
+          }
+        };
+
+        const saveBankEditModal = () => {
+          if (!bankEditModal.draft || !bankEditModal.targetId) return;
+          const target = bankData.value.find(b => b.id === bankEditModal.targetId);
+          if (target) {
+            const d = bankEditModal.draft;
+            target.name = String(d.name || '').trim() || target.name;
+            target.type = d.type || '提携';
+            if (d.url) target.url = d.url;
+            target.baseRate = parseFloat(d.baseRate) || 0;
+            target.preferentialRate = Math.max(0, parseFloat(d.preferentialRate) || 0);
+            target.addRate = Math.max(0, parseFloat(d.addRate) || 0);
+            target.isManualAppliedRate = Boolean(d.isManualAppliedRate);
+            target.manualAppliedRate = d.isManualAppliedRate ? Math.max(0, parseFloat(d.manualAppliedRate) || 0) : null;
+            target.fixedRate = Math.max(0, parseFloat(d.fixedRate) || 0);
+            target.fixedRateLabel = String(d.fixedRateLabel || '').trim() || '10年固定目安';
+            target.cancerInsurance = String(d.cancerInsurance || '');
+            target.memo = String(d.memo || '');
+
+            delete activeRateDrafts[`${target.id}_baseRate`];
+            delete activeRateDrafts[`${target.id}_preferentialRate`];
+            delete activeRateDrafts[`${target.id}_addRate`];
+            delete activeRateDrafts[`${target.id}_appliedRate`];
+            delete activeRateDrafts[`${target.id}_fixedRate`];
+
+            saveToStorage();
+            nextTick(() => syncAllRegisteredFormSizes());
+            showToast(`「${target.name}」の金利・団信内容を保存しました。`);
+          }
+          closeBankEditModal();
+          refreshIcons();
+        };
+
+        const loadFromStorageLocally = () => {
+          try {
+            const savedFeedUrl = localStorage.getItem(STORAGE_KEY_FEED_URL);
+            if (savedFeedUrl) feedApiUrl.value = savedFeedUrl;
+
+            const savedFeedAuto = localStorage.getItem(STORAGE_KEY_FEED_AUTO);
+            if (savedFeedAuto !== null) autoSyncFeedOnLoad.value = savedFeedAuto === 'true';
+
+            const savedData = localStorage.getItem(STORAGE_KEY_DATA);
+            if (savedData) {
+              const parsed = JSON.parse(savedData);
+              if (Array.isArray(parsed)) bankData.value = parsed.map((b, i) => normalizeBankItem(b, i));
+            }
+
+            const savedConditions = localStorage.getItem(STORAGE_KEY_CONDITIONS);
+            if (savedConditions) {
+              const cond = JSON.parse(savedConditions);
+              if (cond && typeof cond === 'object') {
+                if (cond.income !== undefined) conditions.income = cond.income;
+                if (cond.amount !== undefined) conditions.amount = cond.amount;
+                if (cond.age !== undefined) conditions.age = cond.age;
+                if (cond.years !== undefined && cond.age === undefined) {
+                  conditions.age = 42;
+                }
+                if (cond.filterType !== undefined) conditions.filterType = cond.filterType;
+              }
+            }
+
+            const savedWidths = localStorage.getItem(STORAGE_KEY_COL_WIDTHS);
+            if (savedWidths) {
+              const parsed = JSON.parse(savedWidths);
+              if (Array.isArray(parsed)) columnWidths.value = parsed;
+            }
+
+            const savedFormSizes = localStorage.getItem(STORAGE_KEY_FORM_SIZES);
+            if (savedFormSizes) {
+              const parsedSizes = JSON.parse(savedFormSizes);
+              if (parsedSizes && typeof parsedSizes === 'object') {
+                Object.keys(formElementSizes).forEach(k => delete formElementSizes[k]);
+                Object.assign(formElementSizes, parsedSizes);
+              }
+            }
+
+            const savedBankColWidths = localStorage.getItem(STORAGE_KEY_BANK_COL_WIDTHS);
+            if (savedBankColWidths) {
+              const parsedBankWidths = JSON.parse(savedBankColWidths);
+              if (parsedBankWidths && typeof parsedBankWidths === 'object') {
+                Object.keys(bankColumnWidths).forEach(k => delete bankColumnWidths[k]);
+                Object.assign(bankColumnWidths, parsedBankWidths);
+              }
+            }
+
+            const savedMetricColWidth = localStorage.getItem(STORAGE_KEY_METRIC_COL_WIDTH);
+            if (savedMetricColWidth) {
+              const parsedMetricW = parseInt(savedMetricColWidth, 10);
+              if (!isNaN(parsedMetricW) && parsedMetricW >= 110) {
+                metricLabelColWidth.value = parsedMetricW;
+              }
+            }
+
+            const savedExportDate = localStorage.getItem(STORAGE_KEY_EXPORT_DATE);
+            if (savedExportDate) rawExportDate.value = savedExportDate;
+          } catch (e) {
+            console.error('Storage Load Error:', e);
+          }
+        };
+
+        const calculateMonthlyPayment = (principalYen, annualRatePercent, years) => {
+          if (!Number.isFinite(principalYen) || principalYen <= 0 || !Number.isFinite(years) || years <= 0) return 0;
+          if (!Number.isFinite(annualRatePercent) || annualRatePercent <= 0) {
+            return Math.round(principalYen / (years * 12));
+          }
+          const monthlyRate = (annualRatePercent / 100) / 12;
+          const numberOfPayments = years * 12;
+          const factor = Math.pow(1 + monthlyRate, numberOfPayments);
+          if (!Number.isFinite(factor) || factor === 1) return 0;
+          const monthlyPayment = (principalYen * monthlyRate * factor) / (factor - 1);
+          return Number.isFinite(monthlyPayment) ? Math.round(monthlyPayment) : 0;
+        };
+
+        const calculateAppliedRate = (item) => {
+          if (item.isManualAppliedRate && item.manualAppliedRate !== null && !isNaN(parseFloat(item.manualAppliedRate))) {
+            return parseFloat(item.manualAppliedRate);
+          }
+          const base = parseFloat(item.baseRate) || 0;
+          const pref = parseFloat(item.preferentialRate) || 0;
+          const add = parseFloat(item.addRate) || 0;
+          return base - pref + add;
+        };
+
+        // 変動金利の最低金利算出および判定
+        const lowestVariableRate = computed(() => {
+          const rates = visibleBanks.value
+            .map(b => calculateAppliedRate(b))
+            .filter(r => Number.isFinite(r) && r > 0);
+          if (rates.length === 0) return null;
+          return Math.min(...rates);
+        });
+
+        const isLowestVariableRate = (item) => {
+          if (lowestVariableRate.value === null) return false;
+          const rate = calculateAppliedRate(item);
+          return Number.isFinite(rate) && rate > 0 && Math.abs(rate - lowestVariableRate.value) < 0.0001;
+        };
+
+        // 変動金利（適用金利）の直接自由編集ハンドラ
+        const getAppliedRateInputValue = (item) => {
+          const key = `${item.id}_appliedRate`;
+          if (Object.prototype.hasOwnProperty.call(activeRateDrafts, key)) {
+            return activeRateDrafts[key];
+          }
+          return calculateAppliedRate(item).toFixed(3);
+        };
+
+        const onAppliedRateFocus = (item) => {
+          const key = `${item.id}_appliedRate`;
+          activeRateDrafts[key] = String(Number(calculateAppliedRate(item).toFixed(3)));
+        };
+
+        const onAppliedRateInput = (item, val) => {
+          const key = `${item.id}_appliedRate`;
+          activeRateDrafts[key] = val;
+          if (val === '' || val === '-' || val === '.') return;
+          const parsed = parseFloat(val);
+          if (!isNaN(parsed)) {
+            item.isManualAppliedRate = true;
+            item.manualAppliedRate = Math.max(0, parsed);
+            saveToStorage();
+          }
+        };
+
+        const onAppliedRateBlur = (item, val) => {
+          const key = `${item.id}_appliedRate`;
+          const parsed = parseFloat(val);
+          if (!isNaN(parsed)) {
+            item.isManualAppliedRate = true;
+            item.manualAppliedRate = Math.max(0, parsed);
+          } else {
+            item.isManualAppliedRate = false;
+            item.manualAppliedRate = null;
+          }
+          delete activeRateDrafts[key];
+          saveToStorage();
+        };
+
+        const resetManualAppliedRate = (item) => {
+          item.isManualAppliedRate = false;
+          item.manualAppliedRate = null;
+          delete activeRateDrafts[`${item.id}_appliedRate`];
+          saveToStorage();
+        };
+
+        // 月々返済額の基準となる返済期間（最大期間[SBI新生銀行は上限50年]と完済時年齢から算出・純粋計算）
+        const getRepaymentYears = (item) => {
+          const maxYears = Math.max(1, parseInt(item.maxYears, 10) || 35);
+          const completionAge = parseInt(item.completionAge, 10) || 80;
+          const currentAge = parseInt(conditions.age, 10) || 40;
+          const ageCalculatedYears = Math.max(1, completionAge - currentAge);
+          const autoYears = Math.min(maxYears, ageCalculatedYears);
+
+          if (item.isManualRepaymentYears && item.repaymentYears !== undefined && !isNaN(parseInt(item.repaymentYears, 10))) {
+            return Math.max(1, parseInt(item.repaymentYears, 10));
+          }
+          return autoYears;
+        };
+
+        const updateRepaymentYears = (item, val) => {
+          const parsed = parseInt(val, 10);
+          if (isNaN(parsed)) {
+            item.isManualRepaymentYears = false;
+          } else {
+            item.repaymentYears = Math.max(1, Math.min(50, parsed));
+            item.isManualRepaymentYears = true;
+          }
+          saveToStorage();
+        };
+
+        // 月々返済額（返済期間の上限[SBI新生銀行は50年]に合わせて算出）
+        const calculateMonthlyPaymentVal = (item) => {
+          const principalYen = Math.max(0, Number(conditions.amount) || 0) * 10000;
+          const appliedRate = calculateAppliedRate(item);
+          const calcYears = getRepaymentYears(item);
+          return calculateMonthlyPayment(principalYen, appliedRate, calcYears);
+        };
+
+        // 審査用返済期間（SBI新生銀行は上限35年を適用して算出・純粋計算）
+        const getExamYears = (item) => {
+          const repaymentYears = getRepaymentYears(item);
+          const examMaxYears = parseInt(item.examMaxYears, 10) || (item.name && item.name.includes('SBI新生銀行') ? 35 : null);
+          const autoExamYears = examMaxYears ? Math.min(repaymentYears, examMaxYears) : repaymentYears;
+
+          if (item.isManualExamYears && item.examYears !== undefined && !isNaN(parseInt(item.examYears, 10))) {
+            return Math.max(1, parseInt(item.examYears, 10));
+          }
+          return autoExamYears;
+        };
+
+        const updateExamYears = (item, val) => {
+          const parsed = parseInt(val, 10);
+          if (isNaN(parsed)) {
+            item.isManualExamYears = false;
+          } else {
+            item.examYears = Math.max(1, Math.min(50, parsed));
+            item.isManualExamYears = true;
+          }
+          saveToStorage();
+        };
+
+        const calculateExamRatioNumber = (item) => {
+          const principalYen = Math.max(0, Number(conditions.amount) || 0) * 10000;
+          const examRate = parseFloat(item.examRate) || 0;
+          const examYearsVal = getExamYears(item);
+          const examMonthly = calculateMonthlyPayment(principalYen, examRate, examYearsVal);
+          const examAnnual = examMonthly * 12;
+          const incomeYen = Math.max(0, Number(conditions.income) || 0) * 10000;
+
+          if (incomeYen <= 0) return 0;
+          const ratio = (examAnnual / incomeYen) * 100;
+          return Number.isFinite(ratio) ? ratio : 0;
+        };
+
+        const calculateExamRatio = (item) => {
+          return calculateExamRatioNumber(item).toFixed(2);
+        };
+
+        // 自動判定または手動選択の審査取扱いを取得
+        const getEffectiveStatus = (item) => {
+          if (item.isManualStatus && item.status) {
+            return item.status;
+          }
+          const numExamRatio = calculateExamRatioNumber(item);
+          const checkRatioVal = parseFloat(item.checkRatio) || 35.0;
+          if (numExamRatio > checkRatioVal) {
+            if (numExamRatio < checkRatioVal + 5.0) {
+              return '審査未定';
+            }
+            return '審査不可';
+          }
+          return '審査可能';
+        };
+
+        const getStatusClass = (statusVal) => {
+          if (statusVal === '審査未定') return 'bg-amber-50 text-amber-800 border-amber-400';
+          if (statusVal === '審査不可') return 'bg-rose-50 text-rose-800 border-rose-400';
+          return 'bg-emerald-50 text-emerald-800 border-emerald-400';
+        };
+
+        const updateStatusManual = (item, newStatus) => {
+          item.status = newStatus;
+          item.isManualStatus = true;
+          saveToStorage();
+        };
+
+        const resetStatusManual = (item) => {
+          item.isManualStatus = false;
+          saveToStorage();
+        };
+
+        const formatRate = (val) => {
+          const num = parseFloat(val);
+          return isNaN(num) ? '0.000' : num.toFixed(3);
+        };
+
+        const formatPrefRate = (val) => {
+          const num = parseFloat(val);
+          return isNaN(num) ? '0.000' : num.toFixed(3);
+        };
+
+        const getDraftKey = (item, field) => `${item.id}_${field}`;
+
+        const getRateInputValue = (item, field) => {
+          const key = getDraftKey(item, field);
+          if (Object.prototype.hasOwnProperty.call(activeRateDrafts, key)) {
+            return activeRateDrafts[key];
+          }
+          return formatRate(item[field]);
+        };
+
+        const onRateFocus = (item, field) => {
+          const key = getDraftKey(item, field);
+          const num = parseFloat(item[field]);
+          activeRateDrafts[key] = isNaN(num) ? '' : String(num);
+        };
+
+        const onRateInput = (item, field, val) => {
+          const key = getDraftKey(item, field);
+          activeRateDrafts[key] = val;
+          if (val === '' || val === '-' || val === '.') {
+            return;
+          }
+          const parsed = parseFloat(val);
+          if (!isNaN(parsed)) {
+            item[field] = field === 'baseRate' || field === 'examRate' ? parsed : Math.max(0, parsed);
+            if (['baseRate', 'preferentialRate', 'addRate'].includes(field)) {
+              item.isManualAppliedRate = false;
+              item.manualAppliedRate = null;
+            }
+            saveToStorage();
+          }
+        };
+
+        const onRateBlur = (item, field, val) => {
+          const key = getDraftKey(item, field);
+          const parsed = parseFloat(val);
+          if (isNaN(parsed)) {
+            item[field] = 0;
+          } else {
+            item[field] = field === 'baseRate' || field === 'examRate' ? parsed : Math.max(0, parsed);
+          }
+          if (['baseRate', 'preferentialRate', 'addRate'].includes(field)) {
+            item.isManualAppliedRate = false;
+            item.manualAppliedRate = null;
+          }
+          delete activeRateDrafts[key];
+          saveToStorage();
+        };
+
+        const updateRate = (item, field, val) => {
+          item[field] = parseFloat(val) || 0;
+          saveToStorage();
+        };
+
+        const updateRateString = (item, field, val) => {
+          const valStr = String(val).trim();
+          if (valStr === '' || valStr === '----' || isNaN(valStr)) {
+            item[field] = 0;
+          } else {
+            item[field] = parseFloat(valStr) || 0;
+          }
+          saveToStorage();
+        };
+
+        const onYearsChange = (item, field) => {
+          if (field === 'maxYears') {
+            item.maxYears = Math.max(1, Math.min(50, parseInt(item.maxYears, 10) || 35));
+            item.isManualRepaymentYears = false;
+            item.isManualExamYears = false;
+          } else if (field === 'completionAge') {
+            item.completionAge = Math.max(20, Math.min(100, parseInt(item.completionAge, 10) || 80));
+            item.isManualRepaymentYears = false;
+            item.isManualExamYears = false;
+          }
+          saveToStorage();
+        };
+
+        const onConditionChange = () => {
+          if (conditions.income !== '' && (isNaN(conditions.income) || conditions.income < 0)) {
+            conditions.income = 0;
+          }
+          if (conditions.amount !== '' && (isNaN(conditions.amount) || conditions.amount < 0)) {
+            conditions.amount = 0;
+          }
+          if (conditions.age !== '' && !isNaN(conditions.age)) {
+            if (conditions.age < 18) conditions.age = 18;
+            if (conditions.age > 85) conditions.age = 85;
+          }
+          saveToStorage();
+        };
+
+        const toggleExamColumns = () => {
+          isExamColumnsHidden.value = !isExamColumnsHidden.value;
+          refreshIcons();
+        };
+
+        const resetColumnWidths = () => {
+          localStorage.removeItem(STORAGE_KEY_COL_WIDTHS);
+          localStorage.removeItem(STORAGE_KEY_COL_ORDER);
+          localStorage.removeItem(STORAGE_KEY_FORM_SIZES);
+          localStorage.removeItem(STORAGE_KEY_BANK_COL_WIDTHS);
+          localStorage.removeItem(STORAGE_KEY_METRIC_COL_WIDTH);
+          columnWidths.value = [...defaultColumnWidths];
+          columnKeys.value = [...defaultColumnKeys];
+          metricLabelColWidth.value = 185;
+          Object.keys(bankColumnWidths).forEach(k => delete bankColumnWidths[k]);
+          Object.keys(formElementSizes).forEach(k => delete formElementSizes[k]);
+          registeredFormElements.forEach((el, key) => {
+            if (el) {
+              el.style.width = '';
+              el.style.maxWidth = '';
+              el.style.height = '';
+              el.style.minHeight = '';
+              const minH = formDefaultMinHeights.get(key) || 132;
+              nextTick(() => autoFitTextareaElement(el, key, minH, true));
+            }
+          });
+          showToast('列幅・項目順・フォームサイズを初期状態に戻しました。');
+          refreshIcons();
+        };
+
+        const confirmResetData = () => {
+          modal.show = true;
+          modal.title = 'データの初期化';
+          modal.message = '全ての入力・編集データを初期状態に戻しますか？';
+          modal.onConfirm = () => {
+            localStorage.removeItem(STORAGE_KEY_DATA);
+            localStorage.removeItem(STORAGE_KEY_CONDITIONS);
+            localStorage.removeItem(STORAGE_KEY_COL_WIDTHS);
+            localStorage.removeItem(STORAGE_KEY_COL_ORDER);
+            localStorage.removeItem(STORAGE_KEY_FORM_SIZES);
+            localStorage.removeItem(STORAGE_KEY_BANK_COL_WIDTHS);
+            localStorage.removeItem(STORAGE_KEY_METRIC_COL_WIDTH);
+            localStorage.removeItem(STORAGE_KEY_EXPORT_DATE);
+
+            bankData.value = JSON.parse(JSON.stringify(initialBankData)).map((b, i) => normalizeBankItem(b, i));
+            conditions.income = 930;
+            conditions.amount = 8090;
+            conditions.age = 42;
+            conditions.filterType = 'all';
+            columnKeys.value = [...defaultColumnKeys];
+            columnWidths.value = [...defaultColumnWidths];
+            metricLabelColWidth.value = 185;
+            Object.keys(bankColumnWidths).forEach(k => delete bankColumnWidths[k]);
+            Object.keys(formElementSizes).forEach(k => delete formElementSizes[k]);
+            rawExportDate.value = '';
+            Object.keys(activeRateDrafts).forEach(k => delete activeRateDrafts[k]);
+
+            nextTick(() => syncAllRegisteredFormSizes(true));
+            showToast('データを初期状態に戻しました。');
+            refreshIcons();
+          };
+        };
+
+        const closeModal = () => {
+          modal.show = false;
+        };
+
+        const executeModalConfirm = () => {
+          const fn = modal.onConfirm;
+          closeModal();
+          if (typeof fn === 'function') {
+            fn();
+          }
+        };
+
+        const addRow = () => {
+          const newBank = normalizeBankItem({
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name: '新規金融機関',
+            type: '提携',
+            baseRate: 3.375,
+            preferentialRate: 0.500,
+            addRate: 0.000,
+            fixedRate: 2.150,
+            examRate: 3.500,
+            maxYears: 35,
+            examMaxYears: null,
+            completionAge: 80,
+            repaymentYears: 35,
+            isManualRepaymentYears: false,
+            examYears: 35,
+            isManualExamYears: false,
+            checkRatio: 35.0,
+            cancerInsurance: 'なし',
+            examCondition: '返済比率 35%以内',
+            status: '審査可能',
+            isManualStatus: false,
+            memo: ''
+          });
+          bankData.value.push(newBank);
+          saveToStorage();
+          nextTick(() => syncAllRegisteredFormSizes());
+          showToast('金融機関を追加しました。');
+          refreshIcons();
+        };
+
+        const confirmRemoveRow = (item) => {
+          modal.show = true;
+          modal.title = '金融機関の削除';
+          modal.message = `“${item.name}”を比較表から削除しますか？`;
+          modal.onConfirm = () => {
+            const idx = bankData.value.findIndex(b => b.id === item.id);
+            if (idx !== -1) {
+              bankData.value.splice(idx, 1);
+              saveToStorage();
+              showToast(`“${item.name}”を削除しました。`);
+              refreshIcons();
+            }
+          };
+        };
+
+        // 縦型レイアウト：銀行カラム（上部ヘッダー）のドラッグ＆ドロップ並び替え
+        let draggedBankColId = null;
+        const onBankColDragStart = (e, bankId) => {
+          if (e.target && (
+            (e.target.classList && e.target.classList.contains('resizer')) ||
+            ['INPUT', 'SELECT', 'BUTTON', 'OPTION', 'A'].includes(e.target.tagName) ||
+            (e.target.closest && e.target.closest('a, button, input, select, option'))
+          )) {
+            e.preventDefault();
+            return;
+          }
+          draggedBankColId = bankId;
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(bankId));
+          }
+        };
+        const onBankColDrop = (e, targetBankId) => {
+          if (!draggedBankColId || draggedBankColId === targetBankId) return;
+          const fromIndex = bankData.value.findIndex(b => b.id === draggedBankColId);
+          const toIndex = bankData.value.findIndex(b => b.id === targetBankId);
+          if (fromIndex !== -1 && toIndex !== -1) {
+            const movedBank = bankData.value.splice(fromIndex, 1)[0];
+            bankData.value.splice(toIndex, 0, movedBank);
+            saveToStorage();
+            refreshIcons();
+          }
+          draggedBankColId = null;
+        };
+
+        // 縦型レイアウト：比較項目行のドラッグ＆ドロップ並び替え
+        let draggedMetricKey = null;
+        const onMetricRowDragStart = (e, visibleIdx) => {
+          if (e.target && (
+            ['INPUT', 'SELECT', 'BUTTON', 'OPTION', 'A', 'TEXTAREA'].includes(e.target.tagName) ||
+            (e.target.closest && e.target.closest('a, button, input, select, option, textarea'))
+          )) {
+            e.preventDefault();
+            return;
+          }
+          draggedMetricKey = visibleMetricKeys.value[visibleIdx];
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(draggedMetricKey));
+          }
+        };
+        const onMetricRowDrop = (e, targetVisibleIdx) => {
+          const targetMetricKey = visibleMetricKeys.value[targetVisibleIdx];
+          if (!draggedMetricKey || !targetMetricKey || draggedMetricKey === targetMetricKey) return;
+          const fromIndex = columnKeys.value.indexOf(draggedMetricKey);
+          const toIndex = columnKeys.value.indexOf(targetMetricKey);
+          if (fromIndex !== -1 && toIndex !== -1) {
+            const movedKey = columnKeys.value.splice(fromIndex, 1)[0];
+            columnKeys.value.splice(toIndex, 0, movedKey);
+            saveToStorage();
+            refreshIcons();
+          }
+          draggedMetricKey = null;
+        };
+
+        // 縦型レイアウト：左端比較項目列のリサイズ
+        const onMetricColResizerMouseDown = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const startX = e.clientX || (e.touches && e.touches[0] && e.touches[0].clientX) || 0;
+          const startWidth = metricLabelColWidth.value || 175;
+
+          const onMouseMove = (moveEvent) => {
+            const currentX = moveEvent.clientX || (moveEvent.touches && moveEvent.touches[0] && moveEvent.touches[0].clientX) || 0;
+            metricLabelColWidth.value = Math.max(110, startWidth + (currentX - startX));
+          };
+
+          const onMouseUp = () => {
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+            document.removeEventListener('touchmove', onMouseMove);
+            document.removeEventListener('touchend', onMouseUp);
+            saveToStorage();
+          };
+
+          document.addEventListener('mousemove', onMouseMove);
+          document.addEventListener('mouseup', onMouseUp);
+          document.addEventListener('touchmove', onMouseMove, { passive: false });
+          document.addEventListener('touchend', onMouseUp);
+        };
+
+        // 縦型レイアウト：各銀行カラムのリサイズ
+        const onBankColResizerMouseDown = (e, item) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const startX = e.clientX || (e.touches && e.touches[0] && e.touches[0].clientX) || 0;
+          const startWidth = getBankColWidth(item);
+
+          const onMouseMove = (moveEvent) => {
+            const currentX = moveEvent.clientX || (moveEvent.touches && moveEvent.touches[0] && moveEvent.touches[0].clientX) || 0;
+            bankColumnWidths[item.id] = Math.max(140, startWidth + (currentX - startX));
+          };
+
+          const onMouseUp = () => {
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+            document.removeEventListener('touchmove', onMouseMove);
+            document.removeEventListener('touchend', onMouseUp);
+            saveToStorage();
+            nextTick(() => syncAllRegisteredFormSizes());
+          };
+
+          document.addEventListener('mousemove', onMouseMove);
+          document.addEventListener('mouseup', onMouseUp);
+          document.addEventListener('touchmove', onMouseMove, { passive: false });
+          document.addEventListener('touchend', onMouseUp);
+        };
+
+        // 印刷時にA3横1枚に美しく収まるよう表示銀行数に応じて密度クラスを自動付与
+        const applyPrintDensityClass = () => {
+          const count = visibleBanks.value.length;
+          document.body.classList.remove('print-dense', 'print-ultra-dense');
+          if (count >= 15) {
+            document.body.classList.add('print-ultra-dense');
+          } else if (count >= 11) {
+            document.body.classList.add('print-dense');
+          }
+        };
+
+        const clearPrintDensityClass = () => {
+          document.body.classList.remove('print-dense', 'print-ultra-dense');
+        };
+
+        const triggerPrint = () => {
+          const now = new Date();
+          printDate.value = now.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' });
+          applyPrintDensityClass();
+          nextTick(() => {
+            window.print();
+          });
+        };
+
+        const exportJSON = () => {
+          try {
+            captureAllCurrentFormSizes();
+            saveToStorage();
+            const savedSizeCount = Object.keys(formElementSizes).length;
+            const exportObject = {
+              version: '4.1-vue',
+              exportDate: new Date().toISOString(),
+              conditions: { ...conditions },
+              columnKeys: [...columnKeys.value],
+              columnWidths: [...columnWidths.value],
+              metricLabelColWidth: metricLabelColWidth.value,
+              bankColumnWidths: JSON.parse(JSON.stringify(bankColumnWidths)),
+              formElementSizes: JSON.parse(JSON.stringify(formElementSizes)),
+              banks: JSON.parse(JSON.stringify(bankData.value))
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObject, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `住宅ローン比較設定_${new Date().toISOString().slice(0,10)}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast(
+              savedSizeCount > 0
+                ? `変更済みフォームサイズ（${savedSizeCount}件）と列幅を含むJSONファイルを保存しました。`
+                : '現在のデータ・列幅設定を含むJSONファイルを保存しました。'
+            );
+          } catch (err) {
+            console.error('Export JSON Error:', err);
+            showToast('JSONファイルの保存に失敗しました。', 'error');
+          }
+        };
+
+        const downloadHtmlFile = () => {
+          try {
+            captureAllCurrentFormSizes();
+            saveToStorage();
+            const docClone = document.documentElement.cloneNode(true);
+            const appRoot = docClone.querySelector('#app');
+            if (appRoot) {
+              appRoot.removeAttribute('data-v-app');
+            }
+            const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute('href', url);
+            downloadAnchor.setAttribute('download', `住宅ローン試算・審査状況比較シミュレーター_${new Date().toISOString().slice(0, 10)}.html`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('HTMLファイルをダウンロードしました。');
+          } catch (err) {
+            console.error('Download HTML Error:', err);
+            showToast('HTMLファイルのダウンロードに失敗しました。', 'error');
+          }
+        };
+
+        const importJSON = (event) => {
+          const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            try {
+              const imported = JSON.parse(e.target.result);
+              if (imported && imported.banks && Array.isArray(imported.banks)) {
+                bankData.value = imported.banks.map((b, i) => normalizeBankItem(b, i));
+                if (Array.isArray(imported.columnWidths)) columnWidths.value = imported.columnWidths;
+                if (imported.formElementSizes && typeof imported.formElementSizes === 'object') {
+                  Object.keys(formElementSizes).forEach(k => delete formElementSizes[k]);
+                  Object.assign(formElementSizes, imported.formElementSizes);
+                } else {
+                  Object.keys(formElementSizes).forEach(k => delete formElementSizes[k]);
+                }
+                if (imported.bankColumnWidths && typeof imported.bankColumnWidths === 'object') {
+                  Object.keys(bankColumnWidths).forEach(k => delete bankColumnWidths[k]);
+                  Object.assign(bankColumnWidths, imported.bankColumnWidths);
+                }
+                if (typeof imported.metricLabelColWidth === 'number' && imported.metricLabelColWidth >= 110) {
+                  metricLabelColWidth.value = imported.metricLabelColWidth;
+                }
+                if (Array.isArray(imported.columnKeys)) {
+                  const merged = [...imported.columnKeys];
+                  if (!merged.includes('fixedRate')) {
+                    const idx = merged.indexOf('appliedRate');
+                    if (idx !== -1) merged.splice(idx + 1, 0, 'fixedRate');
+                    else merged.push('fixedRate');
+                  }
+                  columnKeys.value = merged;
+                }
+                if (imported.exportDate) rawExportDate.value = imported.exportDate;
+                if (imported.conditions && typeof imported.conditions === 'object') {
+                  Object.assign(conditions, imported.conditions);
+                }
+                Object.keys(activeRateDrafts).forEach(k => delete activeRateDrafts[k]);
+                saveToStorage();
+                nextTick(() => syncAllRegisteredFormSizes());
+                const restoredCount = Object.keys(formElementSizes).length;
+                showToast(
+                  restoredCount > 0
+                    ? `JSONデータを読み込み、保存済みフォームサイズ（${restoredCount}件）を復元しました。`
+                    : 'JSONデータを読み込みました。'
+                );
+                refreshIcons();
+              } else {
+                showToast('有効なファイルフォーマットではありません。', 'error');
+              }
+            } catch (err) {
+              showToast('JSONファイルの解析に失敗しました: ' + err.message, 'error');
+            }
+          };
+          reader.onerror = () => {
+            showToast('ファイルの読み込み中にエラーが発生しました。', 'error');
+          };
+          reader.readAsText(file);
+          event.target.value = '';
+        };
+
+        watch(() => conditions.filterType, () => {
+          nextTick(() => syncAllRegisteredFormSizes());
+          refreshIcons();
+        });
+
+        watch(activeViewTab, () => {
+          nextTick(() => syncAllRegisteredFormSizes());
+          refreshIcons();
+        });
+
+        onMounted(async () => {
+          const now = new Date();
+          printDate.value = now.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' });
+
+          window.addEventListener('beforeprint', applyPrintDensityClass);
+          window.addEventListener('afterprint', clearPrintDensityClass);
+
+          loadFromStorageLocally();
+          nextTick(() => syncAllRegisteredFormSizes());
+
+          if (!localStorage.getItem(STORAGE_KEY_DATA)) {
+            try {
+              const imported = await fetchMortgageFeed(feedApiUrl.value || DEFAULT_MORTGAGE_FEED_URL);
+              const applied = applyFeedPayload(imported, { mergeExisting: false });
+              if (applied) {
+                showToast('最新データフィードから初期データを読み込みました。');
+              }
+            } catch (err) {
+              // 取得失敗時は初期内蔵データを使用
+            }
+          } else if (autoSyncFeedOnLoad.value) {
+            await syncFromExternalApi(false);
+          }
+
+          nextTick(() => syncAllRegisteredFormSizes());
+          refreshIcons();
+        });
+
+        return {
+          bankData,
+          conditions,
+          columnKeys,
+          columnWidths,
+          visibleMetricKeys,
+          metricLabelColWidth,
+          bankColumnWidths,
+          formElementSizes,
+          customizedFormSizeCount,
+          getFormSizeKey,
+          getFormSizeStyle,
+          registerFormSizeElement,
+          onTextareaInput,
+          onTextareaPointerDown,
+          captureFormSize,
+          autoFitAllTextareas,
+          resetSingleFormSize,
+          resetAllFormSizes,
+          getBankColWidth,
+          isExamColumnsHidden,
+          activeViewTab,
+          viewTabs,
+          activeViewTabLabel,
+          amountSliderMax,
+          isColumnHidden,
+          setActiveViewTab,
+          bankLogoFallbackStage,
+          getBankLogoKey,
+          onBankLogoError,
+          getBankLogoSvg,
+          editingBankId,
+          startEditBankName,
+          finishEditBankName,
+          getBankLoanUrl,
+          isFetchingWebBanks,
+          fetchingSingleBankId,
+          webFetchProgressText,
+          recentlyFetchedBankIds,
+          danshinQuickChips,
+          bankEditModal,
+          openBankEditModal,
+          closeBankEditModal,
+          syncModalAppliedRateFromComponents,
+          onModalManualAppliedToggle,
+          appendDanshinChip,
+          refetchInsideBankEditModal,
+          saveBankEditModal,
+          syncSingleBankFromWeb,
+          syncAllBanksFromWebsites,
+          printDate,
+          rawExportDate,
+          feedApiUrl,
+          autoSyncFeedOnLoad,
+          isSyncingFeed,
+          dataVersionText,
+          dataUpdateText,
+          modal,
+          toast,
+          visibleBanks,
+          getColumnHeaderName,
+          getMetricSubLabel,
+          getMetricCategoryDotClass,
+          saveToStorage,
+          saveFeedConfig,
+          syncFromExternalApi,
+          calculateAppliedRate,
+          lowestVariableRate,
+          isLowestVariableRate,
+          getAppliedRateInputValue,
+          onAppliedRateFocus,
+          onAppliedRateInput,
+          onAppliedRateBlur,
+          resetManualAppliedRate,
+          calculateMonthlyPaymentVal,
+          getRepaymentYears,
+          updateRepaymentYears,
+          getExamYears,
+          updateExamYears,
+          calculateExamRatio,
+          getEffectiveStatus,
+          getStatusClass,
+          updateStatusManual,
+          resetStatusManual,
+          onYearsChange,
+          formatRate,
+          formatPrefRate,
+          getRateInputValue,
+          onRateFocus,
+          onRateInput,
+          onRateBlur,
+          updateRate,
+          updateRateString,
+          onConditionChange,
+          toggleExamColumns,
+          resetColumnWidths,
+          confirmResetData,
+          closeModal,
+          executeModalConfirm,
+          addRow,
+          confirmRemoveRow,
+          onBankColDragStart,
+          onBankColDrop,
+          onMetricRowDragStart,
+          onMetricRowDrop,
+          onMetricColResizerMouseDown,
+          onBankColResizerMouseDown,
+          triggerPrint,
+          exportJSON,
+          downloadHtmlFile,
+          importJSON
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
