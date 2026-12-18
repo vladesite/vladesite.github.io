@@ -393,9 +393,12 @@
         width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
-        background-color: #fff !important;
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        background-image: none !important;
+        font-family: 'Inter', 'Noto Sans JP', sans-serif !important;
         font-size: 8pt !important;
-        color: #000 !important;
+        color: #0f172a !important;
       }
       .no-print {
         display: none !important;
@@ -406,6 +409,10 @@
       * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
       }
       .print-ref-banner {
         background-color: #dc2626 !important;
@@ -445,6 +452,8 @@
         height: 22px !important;
         padding: 1px 2px !important;
         border-radius: 3px !important;
+        background-color: #ffffff !important;
+        border: 0.5pt solid #cbd5e1 !important;
         box-shadow: none !important;
       }
       .bank-logo-top img,
@@ -453,7 +462,7 @@
         height: 100% !important;
       }
       .bank-header-link {
-        color: #000000 !important;
+        color: #0f172a !important;
         text-decoration: none !important;
         background: transparent !important;
         padding: 0 !important;
@@ -462,6 +471,7 @@
       .bank-name-text {
         font-size: 7.5pt !important;
         line-height: 1.15 !important;
+        color: #0f172a !important;
       }
       .bank-ext-icon, .bank-edit-btn {
         display: none !important;
@@ -471,8 +481,11 @@
         width: 100% !important;
         padding: 0 !important;
         margin: 0 !important;
+        background: #ffffff !important;
       }
       .card-box {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
         box-shadow: none !important;
         border: none !important;
         padding: 0 !important;
@@ -489,6 +502,7 @@
         overflow: visible !important;
         border: none !important;
         width: 100% !important;
+        background: #ffffff !important;
       }
 
       .resizable-table {
@@ -496,6 +510,8 @@
         width: 100% !important;
         min-width: 0 !important;
         max-width: 100% !important;
+        border-collapse: collapse !important;
+        background-color: #ffffff !important;
       }
       .resizable-table th, .resizable-table td {
         width: auto !important;
@@ -503,11 +519,33 @@
         max-width: none !important;
         padding: 2px 2px !important;
         border: 0.5pt solid #64748b !important;
+        font-family: 'Inter', 'Noto Sans JP', sans-serif !important;
         font-size: 7.5pt !important;
         line-height: 1.25 !important;
         text-align: center !important;
         white-space: normal !important;
         word-break: break-word !important;
+        background-color: #ffffff !important;
+      }
+      /* 半透明背景（rgba / Tailwindの /40 等）による色ムラを防止し、不透明ソリッドカラーで統一 */
+      .resizable-table thead th.bg-emerald-50\/75 {
+        background-color: #ecfdf5 !important;
+      }
+      .resizable-table td.bg-sky-50\/40,
+      .resizable-table td.bg-sky-50\/35 {
+        background-color: #f0f9ff !important;
+      }
+      .resizable-table td.bg-rose-50\/80 {
+        background-color: #fff1f2 !important;
+      }
+      .resizable-table td.bg-emerald-100\/65 {
+        background-color: #d1fae5 !important;
+      }
+      .resizable-table td.bg-amber-50\/40 {
+        background-color: #fffbeb !important;
+      }
+      .resizable-table tr {
+        background-color: #ffffff !important;
       }
       .resizable-table th:first-child,
       .resizable-table td:first-child {
@@ -519,6 +557,10 @@
         max-width: 94px !important;
         padding-left: 4px !important;
         padding-right: 3px !important;
+        background-color: #f8fafc !important;
+      }
+      .resizable-table thead th:first-child {
+        background-color: #e2e8f0 !important;
       }
       .resizer {
         display: none !important;
@@ -566,9 +608,10 @@
         font-size: 6.2pt !important;
       }
       
-      /* お客様基本条件設定エリアの印刷時レイアウト（A3 1枚収容のためコンパクト1行最適化） */
+      /* お客様基本条件設定エリアの印刷時レイアウト（A3 1枚収容のためコンパクト1行最適化・背景色統一） */
       #customer-condition-section {
-        border: 0.5pt solid #cbd5e1 !important;
+        background-color: #ffffff !important;
+        border: 0.5pt solid #94a3b8 !important;
         border-radius: 4px !important;
         padding: 4px 8px !important;
         margin-bottom: 4px !important;
@@ -578,43 +621,144 @@
         margin-bottom: 3px !important;
       }
       #customer-condition-section h2 {
-        font-size: 10.5pt !important;
+        font-size: 10pt !important;
         line-height: 1.2 !important;
+        color: #0f172a !important;
       }
       #customer-condition-section label {
-        font-size: 8.5pt !important;
+        font-size: 8pt !important;
         line-height: 1.2 !important;
         margin-bottom: 1px !important;
-      }
-      #customer-condition-section input,
-      #customer-condition-section select {
-        font-size: 11pt !important;
-        line-height: 1.2 !important;
-        padding-top: 1px !important;
-        padding-bottom: 1px !important;
+        color: #334155 !important;
       }
       #customer-condition-section span {
         font-size: 8.5pt !important;
+        color: #334155 !important;
       }
 
-      /* 印刷時のお客様条件入力項目（右揃え） */
-      #input-income, #input-amount, #input-age {
-        border: none !important;
-        background: transparent !important;
-        padding-right: 26px !important;
+      /* 印刷時のお客様条件入力項目（背景ムラ除去・右揃え・フォント統一） */
+      #customer-condition-section input#input-income,
+      #customer-condition-section input#input-amount,
+      #customer-condition-section input#input-age {
+        -webkit-appearance: none !important;
+        appearance: none !important;
+        -moz-appearance: textfield !important;
+        border: 0.5pt solid #cbd5e1 !important;
+        border-radius: 3px !important;
+        background: #f8fafc !important;
+        background-color: #f8fafc !important;
+        padding: 1px 6px !important;
+        font-family: 'Inter', 'Noto Sans JP', sans-serif !important;
         font-size: 11pt !important;
+        line-height: 1.25 !important;
         font-weight: 800 !important;
-        color: #000 !important;
+        color: #0f172a !important;
         text-align: right !important;
       }
 
-      input, textarea {
+      /* 数値入力のスピンボタンを印刷時に完全非表示 */
+      input[type="number"]::-webkit-inner-spin-button,
+      input[type="number"]::-webkit-outer-spin-button {
+        -webkit-appearance: none !important;
+        margin: 0 !important;
+        display: none !important;
+      }
+      input[type="number"] {
+        -moz-appearance: textfield !important;
+      }
+
+      /* テーブル内すべての入力フォーム（.table-input等）の背景を完全透明化し、フォントサイズ・書体を詳細度負けせずに統一 */
+      .resizable-table input,
+      .resizable-table input.table-input,
+      .resizable-table .rate-input-wrapper input,
+      .resizable-table .advantage-input-wrapper input,
+      .resizable-table .year-input-wrapper input,
+      .resizable-table textarea {
+        -webkit-appearance: none !important;
+        appearance: none !important;
         border: none !important;
+        border-radius: 0 !important;
         background: transparent !important;
-        padding: 0 !important;
-        font-weight: 600 !important;
-        color: #000 !important;
+        background-color: transparent !important;
+        box-shadow: none !important;
+        font-family: 'Inter', 'Noto Sans JP', sans-serif !important;
+        font-weight: 700 !important;
+        color: #0f172a !important;
         font-size: 7.5pt !important;
+        line-height: 1.25 !important;
+        text-align: center !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      .resizable-table .rate-input-wrapper input,
+      .resizable-table .year-input-wrapper input {
+        padding-left: 2px !important;
+        padding-right: 11px !important;
+      }
+      .resizable-table .advantage-input-wrapper input {
+        padding-left: 11px !important;
+        padding-right: 11px !important;
+        color: #e11d48 !important;
+        font-weight: 700 !important;
+      }
+      .resizable-table input.fixed-label-input {
+        font-size: 6.2pt !important;
+        line-height: 1.15 !important;
+        font-weight: 600 !important;
+        color: #475569 !important;
+        padding: 0 !important;
+      }
+      .resizable-table .percent-symbol,
+      .resizable-table .year-symbol,
+      .resizable-table .advantage-symbol {
+        display: inline !important;
+        font-size: 6.5pt !important;
+        font-weight: 700 !important;
+      }
+      .resizable-table .rate-input-wrapper .percent-symbol,
+      .resizable-table .year-input-wrapper .year-symbol,
+      .resizable-table .advantage-input-wrapper .percent-symbol {
+        right: 2px !important;
+      }
+      .resizable-table .advantage-input-wrapper .advantage-symbol {
+        left: 2px !important;
+        color: #e11d48 !important;
+      }
+
+      /* 印刷時の固定金利・返済期間などの色指定を正確に保持 */
+      .resizable-table input.text-indigo-800 {
+        color: #3730a3 !important;
+      }
+      .resizable-table input.text-teal-800 {
+        color: #115e59 !important;
+      }
+
+      /* 銀行数が多い場合（高密度・超コンパクト）の入力フォントサイズ同期 */
+      body.print-dense .resizable-table input,
+      body.print-dense .resizable-table input.table-input,
+      body.print-dense .resizable-table .rate-input-wrapper input,
+      body.print-dense .resizable-table .advantage-input-wrapper input,
+      body.print-dense .resizable-table .year-input-wrapper input {
+        font-size: 6.8pt !important;
+        line-height: 1.18 !important;
+      }
+      body.print-dense .resizable-table .percent-symbol,
+      body.print-dense .resizable-table .year-symbol,
+      body.print-dense .resizable-table .advantage-symbol {
+        font-size: 6pt !important;
+      }
+      body.print-ultra-dense .resizable-table input,
+      body.print-ultra-dense .resizable-table input.table-input,
+      body.print-ultra-dense .resizable-table .rate-input-wrapper input,
+      body.print-ultra-dense .resizable-table .advantage-input-wrapper input,
+      body.print-ultra-dense .resizable-table .year-input-wrapper input {
+        font-size: 6.1pt !important;
+        line-height: 1.12 !important;
+      }
+      body.print-ultra-dense .resizable-table .percent-symbol,
+      body.print-ultra-dense .resizable-table .year-symbol,
+      body.print-ultra-dense .resizable-table .advantage-symbol {
+        font-size: 5.5pt !important;
       }
 
       /* 印刷時の複数行テキスト専用表示（textareaの文字切れ防止） */
@@ -623,6 +767,7 @@
         text-align: left !important;
         white-space: pre-wrap !important;
         word-break: break-word !important;
+        font-family: 'Inter', 'Noto Sans JP', sans-serif !important;
         font-size: 6.8pt !important;
         line-height: 1.2 !important;
         color: #1e293b !important;
@@ -636,63 +781,96 @@
         line-height: 1.1 !important;
       }
 
-      /* 印刷時の強調項目（変動金利・月々返済額・審査取扱い） */
-      .applied-rate-wrapper input.applied-rate-input {
-        font-size: 9.5pt !important;
+      /* 印刷時の強調項目（変動金利・月々返済額） */
+      .resizable-table .applied-rate-wrapper input.applied-rate-input {
+        font-size: 9.2pt !important;
         font-weight: 800 !important;
         line-height: 1.15 !important;
+        padding-left: 2px !important;
+        padding-right: 12px !important;
+        color: #0c4a6e !important;
+        background: transparent !important;
+        border: none !important;
+      }
+      .resizable-table .applied-rate-wrapper input.applied-rate-input.text-rose-700 {
+        color: #be123c !important;
+      }
+      .resizable-table .applied-rate-wrapper .percent-symbol {
+        font-size: 7.5pt !important;
+        right: 2px !important;
       }
       .monthly-payment-print-val {
-        font-size: 9.5pt !important;
+        font-size: 9.2pt !important;
         font-weight: 800 !important;
         line-height: 1.15 !important;
       }
-      body.print-dense .applied-rate-wrapper input.applied-rate-input,
+      body.print-dense .resizable-table .applied-rate-wrapper input.applied-rate-input,
       body.print-dense .monthly-payment-print-val {
-        font-size: 8.2pt !important;
+        font-size: 8pt !important;
       }
-      body.print-ultra-dense .applied-rate-wrapper input.applied-rate-input,
+      body.print-ultra-dense .resizable-table .applied-rate-wrapper input.applied-rate-input,
       body.print-ultra-dense .monthly-payment-print-val {
-        font-size: 7.4pt !important;
+        font-size: 7.2pt !important;
       }
 
-      select {
-        border: none !important;
-        background: transparent !important;
-        appearance: none !important;
+      /* セレクトボックス（提携・非提携 / 審査取扱い）の印刷時スタイル＆ソリッド背景統一 */
+      .resizable-table select {
         -webkit-appearance: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        font-weight: 600 !important;
-        color: #000 !important;
-        width: 100% !important;
-        text-align: center !important;
-        font-size: 7.5pt !important;
-      }
-
-      select.status-select {
-        font-size: 9pt !important;
-        font-weight: 800 !important;
-        padding: 1px 2px !important;
-        border: 1pt solid currentColor !important;
-        border-radius: 3px !important;
-        min-width: 0 !important;
-      }
-      body.print-dense select.status-select {
-        font-size: 7.8pt !important;
-      }
-      body.print-ultra-dense select.status-select {
-        font-size: 7pt !important;
-      }
-
-      .advantage-input-wrapper input {
-        color: #e11d48 !important;
+        appearance: none !important;
+        font-family: 'Inter', 'Noto Sans JP', sans-serif !important;
         font-weight: 700 !important;
         text-align: center !important;
+        text-align-last: center !important;
+        font-size: 7pt !important;
+        line-height: 1.2 !important;
+        padding: 1px 4px !important;
+        border-radius: 3px !important;
+        background-image: none !important;
       }
-      .percent-symbol, .year-symbol, .advantage-symbol {
-        display: inline !important;
+      .resizable-table select.bg-slate-100 {
+        background-color: #f1f5f9 !important;
+        color: #334155 !important;
+        border: 0.5pt solid #cbd5e1 !important;
       }
+      .resizable-table select.bg-pink-100 {
+        background-color: #fce7f3 !important;
+        color: #831843 !important;
+        border: 0.5pt solid #f9a8d4 !important;
+      }
+
+      .resizable-table select.status-select {
+        font-size: 8.5pt !important;
+        font-weight: 800 !important;
+        padding: 1.5px 4px !important;
+        border-width: 1pt !important;
+        border-style: solid !important;
+        border-radius: 3px !important;
+        min-width: 0 !important;
+        width: auto !important;
+        max-width: 100% !important;
+      }
+      .resizable-table select.status-select.bg-emerald-50 {
+        background-color: #ecfdf5 !important;
+        color: #065f46 !important;
+        border-color: #10b981 !important;
+      }
+      .resizable-table select.status-select.bg-amber-50 {
+        background-color: #fffbeb !important;
+        color: #92400e !important;
+        border-color: #f59e0b !important;
+      }
+      .resizable-table select.status-select.bg-rose-50 {
+        background-color: #fff1f2 !important;
+        color: #9f1239 !important;
+        border-color: #f43f5e !important;
+      }
+      body.print-dense .resizable-table select.status-select {
+        font-size: 7.5pt !important;
+      }
+      body.print-ultra-dense .resizable-table select.status-select {
+        font-size: 6.8pt !important;
+      }
+
       .print-footer {
         display: block !important;
         margin-top: 4px !important;
@@ -1639,7 +1817,7 @@
     const STORAGE_KEY_FORM_SIZES = 'mortgage_simulator_form_sizes_v15';
     const STORAGE_KEY_BANK_COL_WIDTHS = 'mortgage_simulator_bank_col_widths_v15';
     const STORAGE_KEY_METRIC_COL_WIDTH = 'mortgage_simulator_metric_col_width_v15';
-    const DEFAULT_MORTGAGE_FEED_URL = 'https://vladesite.github.io/mortgage/mortgage_setting.json';
+    const DEFAULT_MORTGAGE_FEED_URL = 'https://vladesite.github.io/mortgage/mortgage_setting_update.json';
 
     // デフォルト列順キー配列（完済時年齢、返済期間を追加）
     const defaultColumnKeys = ['name', 'type', 'baseRate', 'preferentialRate', 'addRate', 'appliedRate', 'fixedRate', 'repaymentYears', 'monthlyPayment', 'cancerInsurance', 'examRate', 'maxYears', 'completionAge', 'examYears', 'examRatio', 'checkRatio', 'examCondition', 'status', 'memo', 'action'];
@@ -1806,7 +1984,7 @@
       },
       {
         match: 'UI',
-        url: 'https://www.uibank.co.jp/products/housing-loan/',
+        url: 'https://www.uibank.co.jp/loan/housing/',
         baseRate: 3.375,
         preferentialRate: 2.180,
         fixedRate: 3.220,
